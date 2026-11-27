@@ -1,0 +1,118 @@
+using UnityEngine;
+namespace MiniMyHeroes {
+    public sealed class DungeonPlayer : MonoBehaviour {
+        DungeonGame game;
+        DungeonSettings s;
+        SpriteRenderer visual;
+        public float Health {
+            get;
+            private set;
+        }
+        public float BasicReady {
+            get;
+            private set;
+        }
+        public float HealReady {
+            get;
+            private set;
+        }
+        public float ComboReady {
+            get;
+            private set;
+        }
+        public Element Element {
+            get;
+            set;
+        }
+        public Vector2 Aim {
+            get;
+            private set;
+        } = Vector2.right;
+        float invulnerable, nextCombo, animationClock;
+        public float SpeedBuff { get; private set; }
+        public float HasteBuff { get; private set; }
+        public float MaxHealth => s.playerHealth;
+        int comboHits;
+        public AttackUpgrade Upgrade { get; private set; }
+        public int XP { get; private set; }
+        public int Level => Upgrade==AttackUpgrade.None?1:2;
+        public int XPGoal => Mathf.Max(1, (s.firstWaveMelee+3*s.secondWaveMelee)*Mathf.Max(1,s.meleeXP)+(s.firstWaveShooters+3*s.secondWaveShooters)*Mathf.Max(1,s.shooterXP));
+        public void GainXP(int amount) { if(Level==1)XP=Mathf.Min(XPGoal,XP+Mathf.Max(0,amount)); }
+        public void SelectUpgrade(AttackUpgrade upgrade) { Upgrade=upgrade; XP=XPGoal; }
+        public void Init(DungeonGame g) {
+            game=g;
+            s=g.settings;
+            Health=s.playerHealth;
+            visual=PrototypeArt.Visual(gameObject,WarriorArt.Frame(false,0),Color.white,Vector2.one,10);
+        }
+        public void ResetPosition(Vector2 pos) {
+            transform.position=pos;
+            comboHits=0;
+        }
+        public void Tick(float dt) {
+            if(Health<=0)return;
+            Vector2 move=GameInput.Move;
+            bool moving=move.sqrMagnitude>.01f;
+            float speed=s.moveSpeed*(1+(SpeedBuff>0?s.speedOrbBonus:0));
+            transform.position=game.ClampPosition((Vector2)transform.position+move*speed*dt,.4f);
+            if(Mathf.Abs(move.x)>.01f)visual.flipX=move.x<0;
+            animationClock+=dt;
+            visual.sprite=WarriorArt.Frame(moving,Mathf.FloorToInt(animationClock*(moving?9:2.5f)));
+            float cooldownDt=dt+(HasteBuff>0?Mathf.Min(dt,HasteBuff)*s.hasteOrbBonus:0);
+            SpeedBuff=Mathf.Max(0,SpeedBuff-dt);
+            HasteBuff=Mathf.Max(0,HasteBuff-dt);
+            Vector2 mouse=game.WorldMouse();
+            Vector2 aim=mouse-(Vector2)transform.position;
+            if(aim.sqrMagnitude>.01f)Aim=aim.normalized;
+            invulnerable=Mathf.Max(0,invulnerable-dt);
+            visual.color=invulnerable>0 && Mathf.FloorToInt(invulnerable*20)%2==0 ? new Color(1,1,1,.4f):Color.white;
+            BasicReady=Mathf.Max(0,BasicReady-dt);
+            HealReady=Mathf.Max(0,HealReady-cooldownDt);
+            ComboReady=Mathf.Max(0,ComboReady-cooldownDt);
+            if(GameInput.Heal && HealReady<=0 && Health<s.playerHealth) {
+                Recover(s.healFraction);
+                HealReady=s.healCooldown;
+                game.Pulse(transform.position,new Color(.3f,1,.5f,.6f),1.7f);
+            }
+            if(GameInput.Combo && ComboReady<=0 && comboHits==0) {
+                ComboReady=s.comboCooldown;
+                comboHits=3;
+                nextCombo=0;
+            }
+            if(comboHits>0) {
+                nextCombo-=dt;
+                if(nextCombo<=0) {
+                    game.Strike(this,true);
+                    comboHits--;
+                    nextCombo=s.comboInterval;
+                }
+            }
+            else if(GameInput.Basic && BasicReady<=0) {
+                BasicReady=s.basicCooldown;
+                game.Strike(this,false);
+            }
+        }
+        public void Recover(float fraction) {
+            float before=Health;
+            Health=Mathf.Min(MaxHealth,Health+MaxHealth*Mathf.Max(0,fraction));
+            if(Health>before)game.Feedback(transform.position,Health-before,FeedbackKind.Heal,.65f);
+        }
+        public bool CanCollect(OrbKind kind) => kind!=OrbKind.Health || Health<MaxHealth-.001f;
+        public void Collect(OrbKind kind) {
+            switch(kind) {
+                case OrbKind.Health: Recover(s.healthOrbFraction); break;
+                case OrbKind.Speed: SpeedBuff=Mathf.Max(SpeedBuff,s.speedOrbDuration); game.StatusText(transform.position,"VELOCIDADE",OrbDrop.Tint(kind)); break;
+                case OrbKind.Haste: HasteBuff=Mathf.Max(HasteBuff,s.hasteOrbDuration); game.StatusText(transform.position,"RECARGA +",OrbDrop.Tint(kind)); break;
+            }
+            game.Pulse(transform.position,OrbDrop.Tint(kind)*new Color(1,1,1,.45f),1.3f);
+        }
+        public void Hurt(float amount) {
+            if(invulnerable>0 || Health<=0)return;
+            float applied=Mathf.Min(Health,Mathf.Max(0,amount));
+            Health-=applied;
+            if(applied>0)game.Feedback(transform.position,applied,FeedbackKind.PlayerDamage,.7f);
+            invulnerable=s.invulnerability;
+            if(Health<=0)game.Lose();
+        }
+    }
+}

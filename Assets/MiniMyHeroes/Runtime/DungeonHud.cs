@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace MiniMyHeroes {
+    public sealed class DungeonHud {
+        GUIStyle label, title, center, tiny;
+        static readonly Color panel=new Color(.055f,.075f,.115f,.94f), line=new Color(.25f,.33f,.43f,.95f), muted=new Color(.68f,.76f,.84f), gold=new Color(1,.77f,.36f);
+        public static void Fill(Rect r,Color c) { if(r.width<=0||r.height<=0)return; Color old=GUI.color; GUI.color=c; GUI.DrawTexture(r,Texture2D.whiteTexture); GUI.color=old; }
+        static void Panel(Rect r) { Fill(r,line); Fill(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),panel); }
+        static void Bar(Rect r,float fraction,Color c) { Fill(r,new Color(.02f,.03f,.05f)); Fill(new Rect(r.x+1,r.y+1,(r.width-2)*Mathf.Clamp01(fraction),r.height-2),c); }
+        void Init() {
+            if(label!=null)return;
+            label=new GUIStyle(GUI.skin.label){fontSize=13,fontStyle=FontStyle.Bold};
+            title=new GUIStyle(label){fontSize=17};
+            center=new GUIStyle(label){alignment=TextAnchor.MiddleCenter};
+            tiny=new GUIStyle(label){fontSize=10};
+        }
+        static void Text(Rect r,string value,GUIStyle style,Color color) { style.normal.textColor=color; GUI.Label(r,value,style); }
+        void Skill(float x,string key,string name,float remaining,float total,Color color) {
+            var r=new Rect(x,477,117,48); Panel(r);
+            Text(new Rect(x+6,480,110,17),key+"  "+name,tiny,color);
+            Text(new Rect(x+2,492,113,22),remaining<=0?"PRONTO":remaining.ToString("0.0")+" s",center,remaining<=0?Color.white:muted);
+            Bar(new Rect(x+6,516,105,4),1-remaining/Mathf.Max(.01f,total),color);
+        }
+        public void Draw(DungeonGame g,List<DungeonEnemy> enemies) {
+            Init(); var p=g.Player; var s=g.settings;
+            Panel(new Rect(12,8,280,82));
+            Text(new Rect(20,10,270,21),"DUNGEON ECHOES",title,gold);
+            Bar(new Rect(20,34,264,23),p.Health/p.MaxHealth,new Color(.25f,.73f,.42f));
+            Text(new Rect(20,34,264,23),"HP  "+Mathf.CeilToInt(p.Health)+" / "+Mathf.CeilToInt(p.MaxHealth),center,Color.white);
+            Bar(new Rect(20,64,264,18),(float)p.XP/p.XPGoal,new Color(.53f,.42f,.91f));
+            Text(new Rect(20,64,264,18),"LV "+p.Level+"  ·  XP "+p.XP+" / "+p.XPGoal,center,Color.white);
+            Panel(new Rect(685,8,263,79));
+            Text(new Rect(694,11,248,21),"FASE "+g.Phase+"  /  SALA "+g.Room+"  ·  "+g.EnemyCount+" inimigos",label,Color.white);
+            Text(new Rect(694,35,248,20),"Artefato: "+(p.Element==Element.None?"Nenhum":p.Element==Element.Fire?"Fogo":p.Element==Element.Ice?"Gelo":"Raio"),label,muted);
+            Text(new Rect(694,59,248,20),"Ataque: "+(p.Upgrade==AttackUpgrade.Wide?"Amplo":p.Upgrade==AttackUpgrade.Energy?"Energia":"Normal"),label,gold);
+            Skill(12,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.71f,.85f,1));
+            Skill(135,"Q","CURA",p.HealReady,s.healCooldown,new Color(.34f,1,.48f));
+            Skill(258,"E / RMB","COMBO",p.ComboReady,s.comboCooldown,gold);
+            Text(new Rect(12,525,460,14),"WASD: mover  ·  Mouse: mirar  ·  R: reiniciar",tiny,muted);
+            float y=478;
+            if(p.SpeedBuff>0) { Text(new Rect(720,y,228,22),"VELOCIDADE  +"+(s.speedOrbBonus*100).ToString("0")+"%  ·  "+p.SpeedBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Speed)); y+=22; }
+            if(p.HasteBuff>0) Text(new Rect(720,y,228,22),"RECARGA  +"+(s.hasteOrbBonus*100).ToString("0")+"%  ·  "+p.HasteBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Haste));
+            foreach(var e in enemies)if(e!=null&&e.Kind==EnemyKind.Boss) {
+                Panel(new Rect(316,8,328,55)); Text(new Rect(316,11,328,21),"GUARDIÃO DO SANTUÁRIO",center,gold);
+                Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,new Color(.83f,.25f,.39f));
+                Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
+            }
+            if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,80,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
+        }
+    }
+}

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2afc94c189c0f74ea0e4057ec2be4d0, type: 3}
+  m_Name: Balance
+  m_EditorClassIdentifier: Assembly-CSharp::MiniMyHeroes.DungeonSettings
+  playerHealth: 100
+  moveSpeed: 5
+  basicDamage: 18
+  basicRange: 2.1
+  basicCooldown: 0.42
+  basicAngle: 120
+  healFraction: 0.25
+  healCooldown: 20
+  comboFlatDamage: 12
+  comboMaxHealthFraction: 0.03
+  comboRange: 2.6
+  comboCooldown: 12
+  comboInterval: 0.22
+  comboAngle: 140
+  fireDps: 8
+  fireDuration: 3
+  iceDuration: 2
+  lightningRadius: 3
+  iceSlow: 0.45
+  lightningFraction: 0.5
+  meleeHealth: 45
+  shooterHealth: 40
+  bossHealth: 650
+  meleeSpeed: 2.2
+  shooterSpeed: 1.8
+  bossSpeed: 1.15
+  meleeDamage: 10
+  projectileDamage: 8
+  bossProjectileDamage: 13
+  shooterInterval: 1.8
+  bossInterval: 1.35
+  projectileSpeed: 4.5
+  firstWaveMelee: 3
+  firstWaveShooters: 2
+  secondWaveMelee: 4
+  secondWaveShooters: 3
+  invulnerability: 0.65
