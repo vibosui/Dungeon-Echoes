@@ -8,6 +8,8 @@ namespace MiniMyHeroes {
         float remaining,width,multiplier;
         bool combo;
         Element element;
+        float trailClock;
+        Color tint;
         readonly HashSet<DungeonEnemy> hit=new HashSet<DungeonEnemy>();
         // Thin crescent pointing right. Its full height corresponds to energyWidth.
         static Sprite Crescent => PrototypeArt.Make("energy_crescent_v021",64,64,(x,y)=> {
@@ -20,17 +22,21 @@ namespace MiniMyHeroes {
         });
         public static EnergySlash Launch(DungeonGame game,Transform parent,Vector2 origin,Vector2 dir,Color tint,bool combo,float multiplier,int stage,Element element) {
             float width=game.settings.energyWidth*(stage==0?.85f:stage==1?1.4f:.7f)*(combo?1.18f:1f);
-            var g=PrototypeArt.Shape("Energy blade",parent,origin,new Vector2(width*(stage==2?1.6f:1f),width),Crescent,Color.Lerp(tint,Color.white,.22f),24);
+            var g=PrototypeArt.Shape("Energy blade",parent,origin,new Vector2(width*(stage==2?1.6f:1f),width),Crescent,Color.Lerp(tint,Color.white,.22f),124);
             g.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange*(stage==2?1.25f:1f)); s.element=element; s.combo=combo; s.multiplier=multiplier; s.width=width;
+            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange*(stage==2?1.25f:1f)); s.element=element; s.combo=combo; s.multiplier=multiplier; s.width=width; s.tint=tint;
             return s;
         }
         public bool Tick(float dt) {
             float step=Mathf.Min(remaining,Mathf.Max(.1f,game.settings.energySpeed)*dt);
             Vector2 from=transform.position,to=from+direction*step;
             if(!game.InBounds(from,0))return false;
+            bool wall=game.ClipShot(from,ref to,.08f);
             game.EnergyHit(from,to,hit,element,combo,multiplier,width); transform.position=to; remaining-=step;
-            return remaining>.001f&&game.InBounds(to,0);
+            trailClock+=dt;
+            if(trailClock>.035f) { trailClock=0; DungeonVisuals.Afterimage(transform.parent,from,direction,width,tint,Crescent); }
+            if(wall)DungeonVisuals.Burst(transform.parent,to,tint,.60f,.18f,false);
+            return remaining>.001f&&!wall;
         }
     }
 }

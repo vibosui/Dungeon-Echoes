@@ -39,6 +39,10 @@ namespace MiniMyHeroes {
         public Vector2 ExitDirection => Room<RoomCount?DungeonLayout.Direction(Room):Vector2.zero;
         public string ExitLabel => ExitDirection.x>0?"direita →":ExitDirection.x<0?"esquerda ←":ExitDirection.y>0?"cima ↑":"baixo ↓";
         public Quaternion ActorRotation => cam!=null?cam.transform.rotation:Quaternion.identity;
+        public float TransitionRemaining { get; private set; }
+        public string RoomTitle => DungeonLayout.Title(Room);
+        Vector2 cameraVelocity;
+        public const float WallInset=.12f;
         Vector2 cameraFocus;
         int basicStage, specialStage;
         float lastBasic=-100f;
@@ -61,7 +65,7 @@ namespace MiniMyHeroes {
                 go.tag="MainCamera";
                 cam=go.AddComponent<Camera>();
             }cam.transform.position=new Vector3(0,0,-10);
-            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,45),0,0);
+            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,55),0,0);
             cam.orthographic=true;
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
@@ -95,7 +99,7 @@ namespace MiniMyHeroes {
             Wave=1;
             Current=State.Combat;
             BuildArena();
-            cameraFocus=Center;
+            cameraFocus=Center; cameraVelocity=Vector2.zero; TransitionRemaining=1.4f;
             PositionCamera();
             Player.ResetPosition(new Vector2(0,-2.5f));
             SpawnWave(settings.firstWaveMelee,settings.firstWaveShooters);
@@ -106,10 +110,15 @@ namespace MiniMyHeroes {
             return g.transform;
         }
         void Update() {
-            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,45),0,0);
-            cam.orthographicSize=Mathf.Max(6.15f,9.7f/Mathf.Max(.1f,cam.aspect));
+            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,55),0,0);
+            Vector2 half=DungeonLayout.HalfSize(Room);
+            float tilt=Mathf.Clamp(settings.viewTilt,0,55)*Mathf.Deg2Rad;
+            float fit=Mathf.Max(half.y*Mathf.Cos(tilt)+2.1f,(half.x+1.6f)/Mathf.Max(.1f,cam.aspect));
+            cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,Mathf.Max(5.9f,fit),1-Mathf.Exp(-8*Time.deltaTime));
             PositionCamera();
             feedback.Tick(Time.deltaTime);
+            TransitionRemaining=Mathf.Max(0,TransitionRemaining-Time.deltaTime);
+            if(layout!=null&&Player!=null)layout.Tick(Time.deltaTime,Player.transform.position,Room,settings);
             if(GameInput.Restart) {
                 Restart();
                 return;
@@ -205,6 +214,7 @@ namespace MiniMyHeroes {
             Vector2 arrival=Player.transform.position;
             // Preserve health, cooldowns, experience, buffs and both choices.
             Player.ResetPosition(ClampPosition(arrival,.4f));
+            TransitionRemaining=1.4f;
             Current=State.Combat;
             basicStage=0; specialStage=0; lastBasic=-100f;
             if(next==RoomCount)Spawn(EnemyKind.Boss,Center+new Vector2(2.5f,2.2f));
@@ -231,7 +241,7 @@ namespace MiniMyHeroes {
                 float progress=Mathf.Clamp(DungeonLayout.Progress(Room,Player.transform.position),0,distance);
                 target=Center+ExitDirection*progress;
             }
-            cameraFocus=Vector2.MoveTowards(cameraFocus,target,24f*Time.deltaTime);
+            cameraFocus=Vector2.SmoothDamp(cameraFocus,target,ref cameraVelocity,.18f,32f,Time.deltaTime);
             PositionCamera();
         }
         void ClearBullets() {
@@ -242,22 +252,37 @@ namespace MiniMyHeroes {
             Current=State.Lost;
         }
         public Vector2 ClampPosition(Vector2 p,float r) {
-            Vector2 q=p-Center;
+            Vector2 q=p-Center, half=DungeonLayout.HalfSize(Room);
+            float margin=r+WallInset;
             if(exitOpen) {
                 Vector2 dir=ExitDirection, side=new Vector2(-dir.y,dir.x);
                 float forward=Vector2.Dot(q,dir), across=Vector2.Dot(q,side);
-                float edge=DungeonLayout.Extent(dir)-r, limit=Mathf.Max(0,DungeonLayout.CorridorHalf-r);
+                float edge=DungeonLayout.Extent(Room,dir)-margin;
+                float limit=Mathf.Max(0,DungeonLayout.CorridorHalf-margin);
                 if(forward>edge) {
                     bool inPassage=Player!=null&&DungeonLayout.Progress(Room,Player.transform.position)>edge;
                     if(inPassage||Mathf.Abs(across)<=limit)
                         return Center+dir*Mathf.Clamp(forward,edge,DungeonLayout.EntryProgress(Room))+side*Mathf.Clamp(across,-limit,limit);
                 }
             }
-            return Center+new Vector2(Mathf.Clamp(q.x,-HalfWidth+r,HalfWidth-r),Mathf.Clamp(q.y,-HalfHeight+r,HalfHeight-r));
+            return Center+new Vector2(Mathf.Clamp(q.x,-half.x+margin,half.x-margin),Mathf.Clamp(q.y,-half.y+margin,half.y-margin));
         }
         public bool InBounds(Vector2 p,float padding) {
-            Vector2 q=p-Center;
-            return Mathf.Abs(q.x)<HalfWidth+padding&&Mathf.Abs(q.y)<HalfHeight+padding;
+            Vector2 q=p-Center,h=DungeonLayout.HalfSize(Room);
+            return Mathf.Abs(q.x)<=h.x+padding&&Mathf.Abs(q.y)<=h.y+padding;
+        }
+        // During combat, doors are closed. Clip the swept segment to the inner stone face.
+        public bool ClipShot(Vector2 from,ref Vector2 to,float radius) {
+            float pad=-Mathf.Max(0,radius+WallInset);
+            if(!InBounds(from,pad)) { to=from; return true; }
+            if(InBounds(to,pad))return false;
+            float lo=0,hi=1;
+            for(int i=0;i<15;i++) {
+                float m=(lo+hi)*.5f;
+                if(InBounds(Vector2.Lerp(from,to,m),pad))lo=m;else hi=m;
+            }
+            to=Vector2.Lerp(from,to,lo);
+            return true;
         }
         public Vector2 WorldMouse() {
             Ray ray=cam.ScreenPointToRay(GameInput.Mouse);
@@ -267,13 +292,14 @@ namespace MiniMyHeroes {
         }
         void BuildArena() {
             arena=Root("Dungeon — connected rooms");
-            layout=new DungeonLayout(arena);
+            layout=new DungeonLayout(arena,settings);
         }
         void SpawnWave(int melee,int shooters) {
             int total=melee+shooters;
             for(int i=0;i<total;i++) {
                 float angle=2*Mathf.PI*i/Mathf.Max(1,total)+.25f;
-                Vector2 p=Center+new Vector2(Mathf.Cos(angle)*7,Mathf.Sin(angle)*3.65f);
+                Vector2 h=DungeonLayout.HalfSize(Room)-Vector2.one*1.15f;
+                Vector2 p=Center+new Vector2(Mathf.Cos(angle)*h.x,Mathf.Sin(angle)*h.y);
                 if(Vector2.Distance(p,Player.transform.position)<2.6f)p=Center-(p-Center);
                 Spawn(i<melee?EnemyKind.Melee:EnemyKind.Shooter,p);
             }
@@ -349,7 +375,8 @@ namespace MiniMyHeroes {
             float duration=Mathf.Max(.05f,settings.slashDuration*(stage==0?.85f:stage==1?1f:1.14f));
             if(combo)duration=Mathf.Min(duration,Mathf.Max(.05f,settings.comboInterval*.92f));
             Color color=player.Element==Element.None&&combo?new Color(1,.75f,.35f):ElementColor(player.Element);
-            SlashEffect.Play(effects,player.transform,player.Aim,energy?range*.72f:range,angle,color,duration,stage==1,stage);
+            SlashEffect.Play(effects,player.transform,player.Aim,energy?range*.72f:range,angle,color,duration,stage==1,stage,combo);
+            if(combo)DungeonVisuals.Burst(effects,player.transform.position,color,.65f+stage*.20f,.23f,stage==2);
             strikes.Add(new PendingStrike{dir=player.Aim,combo=combo,energy=energy,stage=stage,range=range,angle=angle,multiplier=multiplier,element=player.Element,remaining=duration*(stage==2?.51f:.44f)});
         }
         public void BeginSpecialCombo() { specialStage=0; }
@@ -397,7 +424,7 @@ namespace MiniMyHeroes {
             Vector2 pos=e.transform.position;
             e.Impact((pos-origin).normalized);
             e.Hurt(dmg);
-            if(dmg>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element));
+            if(dmg>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element),combo,element);
             if(element!=Element.None) {
                 if(e.Alive)e.ApplyElement(element);
                 if(element==Element.Lightning)Chain(e,direct,dmg);
@@ -416,7 +443,7 @@ namespace MiniMyHeroes {
             }if(best!=null) {
                 Vector2 from=source.transform.position,to=best.transform.position;
                 best.Hurt(dmg*settings.lightningFraction);
-                var line=PrototypeArt.Shape("Lightning",effects,(from+to)*.5f,new Vector2(distance,.07f),PrototypeArt.Square,ElementColor(Element.Lightning),21);
+                var line=PrototypeArt.Shape("Lightning",effects,(from+to)*.5f,new Vector2(distance,.07f),PrototypeArt.Square,ElementColor(Element.Lightning),121);
                 line.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(to.y-from.y,to.x-from.x)*Mathf.Rad2Deg);
                 Destroy(line,.16f);
             }
@@ -430,8 +457,7 @@ namespace MiniMyHeroes {
             }
         }
         public void Pulse(Vector2 p,Color c,float size) {
-            var g=PrototypeArt.Shape("Pulse",effects,p,Vector2.one*size,PrototypeArt.Orb,c,18);
-            Destroy(g,.2f);
+            DungeonVisuals.Burst(effects,p,c,size,.25f,false);
         }
         void ShowArtifact() {
             if(artifactModel!=null) {

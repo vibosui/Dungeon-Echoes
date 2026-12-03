@@ -26,7 +26,8 @@ namespace MiniMyHeroes {
             if(bars)foreach(var e in enemies) {
                 if(e==null||!e.Alive)continue;
                 float w=e.Kind==EnemyKind.Boss?76:42;
-                Vector2 p=ScreenPoint(cam,(Vector2)e.transform.position+Vector2.up*(e.Kind==EnemyKind.Boss?1.17f:.58f),scale);
+                Vector2 p=ScreenPoint(cam,(Vector2)e.transform.position,scale);
+                p.y-=e.Kind==EnemyKind.Boss?76:36;
                 DungeonHud.Fill(new Rect(p.x-w*.5f,p.y,w,6),new Color(.035f,.05f,.07f,.95f));
                 DungeonHud.Fill(new Rect(p.x-w*.5f+1,p.y+1,(w-2)*Mathf.Clamp01(e.Health/e.MaxHealth),4),new Color(.93f,.28f,.35f));
             }

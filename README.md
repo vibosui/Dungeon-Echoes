@@ -1,20 +1,26 @@
-# Dungeon Echoes — v0.3.1 (Combat and visual polish)
+# Dungeon Echoes — v0.4 Depth & Dungeon Identity
 
-This update continues dev/v0.3. Open the existing DungeonEchoes scene and Play.
+Branch dev/v0.4, based on validated v0.3.1. Open the existing generated scene and Play. No packages, scene or model changes.
 
-- Layout: right, north, west, north. Five physical rooms, no backtracking. Gates, bounds, spawning, aiming and camera travel now work on both axes.
-- Minimap at upper right displays the actual zigzag route.
-- Adjustable 32-degree orthographic camera tilt (2.5D/dimetric-like, not true isometric). Set View Tilt to 0 in Balance.asset for original view. Aim uses ray/plane intersection. Player and enemy sprites face camera.
-- Generated beveled stone textures, masonry, wall sconces and seals. Original character sprites are retained.
-- Holding basic attack cycles quick cut, wide sweep and thrust. Sequence resets after inactivity; stage damage multipliers 0.85, 0.95, 1.20 (average 1.0), cadence 0.89, 0.89, 1.22 (average 1.0). E/RMB uses the same three motions with its existing fixed + max-HP damage formula.
-- Elemental effects now apply to basic and E/RMB. Both level-2 upgrades also apply to E/RMB: wide increases angle, energy launches three successive piercing waves. Q healing unchanged.
-- References: https://myheroesofficial.fandom.com/wiki/Kusanagi-no-Tsurugi and https://myheroesofficial.fandom.com/wiki/Fighter_(Class). Weapon/build identity verified; exact animation not verified. The three-hit sequence is original, not a recreation of Andromalius animation.
+## Eight workstreams
+1. Foot-anchored actor billboards, contact shadows, inset logical wall bounds per room, swept projectile clipping, foreground fade, sliding gates. Collision is mathematical in XY, not Rigidbody/3D physics.
+2. Six textured faces per volumetric box, layered wall blocks, raised pillars and throne, projected shading, shadows under actors/orbs. Foreground is lower and fades near the player. View Tilt defaults to 45 for new settings, range 0–55; an existing saved value is retained.
+3. Twelve deterministic 64x64 procedural stone variations, mortar, chipped edges, cracks, debris, runes and palettes.
+4. Flickering torch halos, animated embers/dust, themed rooms, boss rings/throne. Lighting is a sprite-based approximation, not URP real-time light or shadow casting.
+5. Compact HUD, room-title transition, corner minimap with current/cleared/altar/upgrade/boss indicators.
+6. More hit sparks, elemental flash, animated impact rings, special combo trails, projectile cores/halos, energy afterimages, refined loot orbs. Damage and cooldown formulas unchanged.
+7. Five rooms of different dimensions and palettes, decorative perimeter props, a calm decorated passage between upgrade and boss (not an additional combat room). Same route and encounter counts.
+8. Volumetric props built from six planar faces, animated gate leaves, smooth camera transition, boss-specific arena. Nonblocking decorative props are intentionally confined to margins.
 
-## Test
-- [ ] Compile; camera tilt and cursor aim match attacks in every direction; test tilt=0 too.
-- [ ] Right/up/left/up traversal, closed doors, wall constraints, spawns and minimap.
-- [ ] Basic cycles cut/sweep/thrust and resets; E performs three strikes. Check all element/upgrade combinations, especially energy E against boss.
-- [ ] XP, orbs, healing, buffs, victory, defeat and restart.
-- [ ] Compare new textures and camera readability at different aspect ratios.
+## Local testing
+- [ ] Compiles, no missing shaders/materials. View Tilt 45 and 0.
+- [ ] Player and enemies stand on floor, not walls; test each side and doorway.
+- [ ] No wall-crossing enemy shots or energy blades. Verify hit before wall and no duplicate direct damage.
+- [ ] Doors animate and passages work right/up/left/up; camera tracks, new rooms spawn once.
+- [ ] Room sizes differ, no holes at corridor joins, no hidden actor at foreground wall.
+- [ ] Pillars, wall faces, shadows, animated torches, dust and boss throne visible.
+- [ ] Orbs, elemental effects, combo, upgrades, damage, XP, cooldowns unchanged.
+- [ ] Minimap, room titles, victory/defeat, restart. Restart removes old geometry and effects.
+- [ ] Test performance and different aspect ratios.
 
-Static review only; no Unity execution. No scene, FBX or existing Balance.asset changes.
+Static source review only. Unity rendering, compile, gameplay and performance still need local testing.

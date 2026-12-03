@@ -4,14 +4,15 @@ namespace MiniMyHeroes {
         SpriteRenderer[] sparks;
         Vector2[] directions;
         float elapsed;
-        public static void Play(Transform parent,Vector2 p,Color tint) {
+        public static void Play(Transform parent,Vector2 p,Color tint,bool special=false,Element element=Element.None) {
             var root=new GameObject("Hit sparks"); root.transform.SetParent(parent,false); root.transform.position=p;
-            var fx=root.AddComponent<AttackImpact>(); fx.sparks=new SpriteRenderer[4]; fx.directions=new Vector2[4];
+            var fx=root.AddComponent<AttackImpact>(); int count=special?9:6; fx.sparks=new SpriteRenderer[count]; fx.directions=new Vector2[count];
+            DungeonVisuals.Burst(parent,p,tint,special?1.15f:.75f,special?.25f:.17f,element!=Element.None);
             float start=Random.Range(0f,90f);
-            for(int i=0;i<4;i++) {
-                float a=start+i*90+Random.Range(-15f,15f),r=a*Mathf.Deg2Rad;
+            for(int i=0;i<count;i++) {
+                float a=start+i*360f/count+Random.Range(-15f,15f),r=a*Mathf.Deg2Rad;
                 fx.directions[i]=new Vector2(Mathf.Cos(r),Mathf.Sin(r));
-                var g=PrototypeArt.Shape("Spark",root.transform,p, new Vector2(.20f,.045f),PrototypeArt.Square,Color.Lerp(tint,Color.white,.6f),28);
+                var g=PrototypeArt.Shape("Spark",root.transform,p, new Vector2(special?.32f:.23f,.055f),PrototypeArt.Square,Color.Lerp(tint,Color.white,.6f),128);
                 g.transform.rotation=Quaternion.Euler(0,0,a); fx.sparks[i]=g.GetComponent<SpriteRenderer>();
             }
         }

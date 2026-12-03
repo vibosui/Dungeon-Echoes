@@ -12,6 +12,7 @@ namespace MiniMyHeroes {
         readonly Color[] colors=new Color[(Segments+1)*3];
         float elapsed,duration,range,angle,aim,sign;
         int stage;
+        bool special;
         Color tint;
         static Sprite Sword => PrototypeArt.Make("slash_sword_v021",64,64,(x,y)=> {
             float dy=Mathf.Abs(y-31.5f);
@@ -20,14 +21,14 @@ namespace MiniMyHeroes {
             if(x>=20&&x<60&&dy<Mathf.Min(3.6f,(60-x)*.55f))return y>=32?Color.white:new Color(.53f,.76f,.9f);
             return Color.clear;
         });
-        public static void Play(Transform parent,Transform owner,Vector2 dir,float range,float angle,Color color,float duration,bool reverse,int stage=0) {
+        public static void Play(Transform parent,Transform owner,Vector2 dir,float range,float angle,Color color,float duration,bool reverse,int stage=0,bool special=false) {
             var root=new GameObject("Sword motion "+stage);
             root.transform.SetParent(parent,false); root.transform.position=owner.position;
             var fx=root.AddComponent<SlashEffect>();
             fx.owner=owner; fx.range=range; fx.angle=angle; fx.aim=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
-            fx.stage=stage; fx.tint=color; fx.duration=Mathf.Max(.05f,duration); fx.sign=reverse?-1:1;
+            fx.stage=stage; fx.special=special; fx.tint=color; fx.duration=Mathf.Max(.05f,duration); fx.sign=reverse?-1:1;
             var sword=new GameObject("Sword blade"); sword.transform.SetParent(root.transform,false);
-            fx.swordRenderer=PrototypeArt.Visual(sword,Sword,Color.white,Vector2.one*range*1.22f,26); fx.blade=sword.transform;
+            fx.swordRenderer=PrototypeArt.Visual(sword,Sword,Color.white,Vector2.one*range*1.22f,126); fx.blade=sword.transform;
             fx.BuildRibbon(); fx.Render();
         }
         void BuildRibbon() {
@@ -43,7 +44,7 @@ namespace MiniMyHeroes {
             for(int i=0;i<uv.Length;i++)uv[i]=new Vector2(.5f,.5f);
             mesh.vertices=vertices; mesh.uv=uv; mesh.triangles=triangles;
             g.AddComponent<MeshFilter>().sharedMesh=mesh;
-            ribbon=g.AddComponent<MeshRenderer>(); ribbon.sortingOrder=24;
+            ribbon=g.AddComponent<MeshRenderer>(); ribbon.sortingOrder=124;
             var shader=Shader.Find("Sprites/Default");
             material=shader!=null?new Material(shader):new Material(swordRenderer.sharedMaterial);
             material.mainTexture=Texture2D.whiteTexture;
@@ -65,7 +66,7 @@ namespace MiniMyHeroes {
         void Update() { elapsed+=Time.deltaTime; if(elapsed>=duration||owner==null) { Destroy(gameObject); return; } Render(); }
         void Render() {
             if(owner==null)return;
-            transform.position=owner.position;
+            transform.position=owner.position+Vector3.back*.20f;
             float t=Mathf.Clamp01(elapsed/duration), progress=Sweep(t);
             float fade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,t));
             if(stage==2&&t>.75f)progress=Mathf.Lerp(1,.52f,Mathf.SmoothStep(0,1,(t-.75f)/.25f));
@@ -80,7 +81,7 @@ namespace MiniMyHeroes {
             if(!ribbon.enabled)return;
             for(int i=0;i<=Segments;i++) {
                 float u=(float)i/Segments,p=Mathf.Lerp(tail,head,u),d=Degrees(p),r=Radius(p);
-                float width=range*.105f*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*u)),.7f);
+                float width=range*(special?.17f:.105f)*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*u)),.7f);
                 float alpha=fade*Mathf.Pow(u,.65f)*Mathf.SmoothStep(0,1,(1-u)*10);
                 int n=i*3;
                 if(stage==2) {

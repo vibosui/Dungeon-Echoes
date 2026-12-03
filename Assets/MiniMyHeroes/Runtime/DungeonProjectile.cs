@@ -9,10 +9,12 @@ namespace MiniMyHeroes {
             velocity=direction.normalized*speed;
             damage=dmg;
             radius=boss ? .17f:.12f;
-            PrototypeArt.Visual(gameObject,PrototypeArt.Orb,boss?new Color(1,.37f,.52f):new Color(1,.77f,.31f),Vector2.one*radius*2,15);
+            Color tint=boss?new Color(1,.29f,.48f):new Color(1,.77f,.31f);
+            DungeonVisuals.Bullet(transform,velocity.normalized,radius,tint);
         }
         public bool Tick(float dt) {
             Vector2 old=transform.position, pos=old+velocity*dt;
+            bool wall=game.ClipShot(old,ref pos,radius);
             transform.position=pos;
             life-=dt;
             Vector2 target=game.Player.transform.position;
@@ -22,7 +24,8 @@ namespace MiniMyHeroes {
                 game.Player.Hurt(damage);
                 return false;
             }
-            return life>0 && game.InBounds(pos,1);
+            if(wall)DungeonVisuals.Burst(transform.parent,pos,new Color(1,.65f,.45f,.65f),.32f,.13f,false);
+            return life>0&&!wall;
         }
     }
 }

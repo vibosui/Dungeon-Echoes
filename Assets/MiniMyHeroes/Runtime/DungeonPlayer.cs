@@ -43,8 +43,7 @@ namespace MiniMyHeroes {
             game=g;
             s=g.settings;
             Health=s.playerHealth;
-            visual=PrototypeArt.Visual(gameObject,WarriorArt.Frame(false,0),Color.white,Vector2.one,10);
-            transform.rotation=game.ActorRotation;
+            visual=DungeonVisuals.Actor(transform,WarriorArt.Frame(false,0),Color.white,1f,.42f,game.ActorRotation);
         }
         public void ResetPosition(Vector2 pos) {
             transform.position=pos;
@@ -52,7 +51,7 @@ namespace MiniMyHeroes {
         }
         public void Tick(float dt) {
             if(Health<=0)return;
-            transform.rotation=game.ActorRotation;
+            DungeonVisuals.Pose(visual,game.ActorRotation,.42f);
             Vector2 move=GameInput.Move;
             bool moving=move.sqrMagnitude>.01f;
             float speed=s.moveSpeed*(1+(SpeedBuff>0?s.speedOrbBonus:0));
