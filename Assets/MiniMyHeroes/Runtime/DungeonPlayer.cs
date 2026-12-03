@@ -43,7 +43,7 @@ namespace MiniMyHeroes {
             game=g;
             s=g.settings;
             Health=s.playerHealth;
-            visual=PrototypeArt.Visual(gameObject,WarriorArt.Frame(false,0),Color.white,Vector2.one,10);
+            visual=DungeonVisuals.Actor(transform,WarriorArt.Frame(false,0),Color.white,1f,.42f,game.ActorRotation);
         }
         public void ResetPosition(Vector2 pos) {
             transform.position=pos;
@@ -51,6 +51,7 @@ namespace MiniMyHeroes {
         }
         public void Tick(float dt) {
             if(Health<=0)return;
+            DungeonVisuals.Pose(visual,game.ActorRotation,.42f);
             Vector2 move=GameInput.Move;
             bool moving=move.sqrMagnitude>.01f;
             float speed=s.moveSpeed*(1+(SpeedBuff>0?s.speedOrbBonus:0));
@@ -76,6 +77,7 @@ namespace MiniMyHeroes {
             }
             if(GameInput.Combo && ComboReady<=0 && comboHits==0) {
                 ComboReady=s.comboCooldown;
+                game.BeginSpecialCombo();
                 comboHits=3;
                 nextCombo=0;
             }
@@ -88,7 +90,7 @@ namespace MiniMyHeroes {
                 }
             }
             else if(GameInput.Basic && BasicReady<=0) {
-                BasicReady=s.basicCooldown;
+                BasicReady=game.BasicCadence;
                 game.Strike(this,false);
             }
         }

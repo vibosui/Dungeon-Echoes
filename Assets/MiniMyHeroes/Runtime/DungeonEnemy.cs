@@ -37,11 +37,13 @@ namespace MiniMyHeroes {
             MaxHealth=kind==EnemyKind.Boss?s.bossHealth:kind==EnemyKind.Shooter?s.shooterHealth:s.meleeHealth;
             Health=MaxHealth;
             Color c=kind==EnemyKind.Shooter?new Color(.75f,.7f,1):Color.white;
-            visual=PrototypeArt.Visual(gameObject,kind==EnemyKind.Boss?PrototypeArt.Boss:PrototypeArt.Enemy,c,Vector2.one*(kind==EnemyKind.Boss?2.2f:.95f),9);
+            float size=kind==EnemyKind.Boss?2.2f:.95f;
+            visual=DungeonVisuals.Actor(transform,kind==EnemyKind.Boss?PrototypeArt.Boss:PrototypeArt.Enemy,c,size,size*.38f,game.ActorRotation);
             attackTimer=Random.Range(.5f,1.1f);
         }
         public void Tick(float dt) {
             if(!Alive)return;
+            DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.84f:.36f);
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
                 burnTime-=applied;
@@ -51,7 +53,7 @@ namespace MiniMyHeroes {
             if(pendingBurn>0 && (burnTime<=0 || Time.time>=burnTextAt))FlushBurn();
             slowTime=Mathf.Max(0,slowTime-dt);
             flashTime=Mathf.Max(0,flashTime-dt);
-            visual.color=flashTime>0?new Color(1,.5f,.5f):slowTime>0?new Color(.5f,.85f,1):burnTime>0?new Color(1,.65f,.35f):Kind==EnemyKind.Shooter?new Color(.75f,.7f,1):Color.white;
+            visual.color=flashTime>0?Color.Lerp(new Color(1,.45f,.4f),Color.white,Mathf.Clamp01(flashTime/.10f)):slowTime>0?new Color(.5f,.85f,1):burnTime>0?new Color(1,.65f,.35f):Kind==EnemyKind.Shooter?new Color(.75f,.7f,1):Color.white;
             Vector2 p=transform.position, delta=(Vector2)game.Player.transform.position-p;
             float dist=delta.magnitude;
             Vector2 dir=delta.normalized;
