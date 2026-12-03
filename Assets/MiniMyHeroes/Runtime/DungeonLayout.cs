@@ -41,12 +41,19 @@ namespace MiniMyHeroes {
             bool vertical=Mathf.Abs(dir.x)>.5f;
             Vector2 size=vertical?new Vector2(.42f,length):new Vector2(length,.42f);
             Rect(parent,"Wall shadow",p+Vector2.down*.12f,size+Vector2.one*.10f,new Color(.025f,.036f,.055f,.85f),-11);
-            Rect(parent,"Stone wall",p,size,tint,-10);
+            // The cap is lifted from the XY floor; a vertical stone face joins it to the ground.
+            const float height=.46f;
+            var cap=Rect(parent,"Raised stone cap",p,size,tint,-9);
+            cap.transform.position=new Vector3(p.x,p.y,-height);
+            var face=Rect(parent,"Vertical masonry face",p,vertical?new Vector2(height,length):new Vector2(length,height),tint*.72f,-10);
+            face.transform.position=new Vector3(p.x,p.y,-height*.5f);
+            face.transform.rotation=vertical?Quaternion.Euler(0,90,0):Quaternion.Euler(90,0,0);
             Vector2 side=new Vector2(-dir.y,dir.x);
             int n=Mathf.Max(1,Mathf.FloorToInt(length/.8f));
             for(int i=0;i<n;i++) {
                 float along=(i+.5f)*length/n-length*.5f;
-                Rect(parent,"Masonry",p+side*along,vertical?new Vector2(.32f,length/n-.045f):new Vector2(length/n-.045f,.32f),tint*1.16f,-9);
+                var stone=Rect(parent,"Masonry cap",p+side*along,vertical?new Vector2(.32f,length/n-.045f):new Vector2(length/n-.045f,.32f),tint*1.16f,-8);
+                var top=stone.transform.position; top.z=-height-.005f; stone.transform.position=top;
             }
         }
         void BuildRoom(Transform root,int room) {
