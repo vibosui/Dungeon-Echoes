@@ -27,7 +27,7 @@ namespace MiniMyHeroes {
         readonly List<DungeonEnemy> enemies=new List<DungeonEnemy>();
         readonly List<DungeonProjectile> bullets=new List<DungeonProjectile>();
         readonly List<EnergySlash> energyShots=new List<EnergySlash>();
-        sealed class PendingStrike { public Vector2 dir; public bool combo; public float remaining; }
+        sealed class PendingStrike { public Vector2 dir; public bool combo, energy; public int stage; public float remaining,range,angle,multiplier; public Element element; }
         readonly List<PendingStrike> strikes=new List<PendingStrike>();
         public int Room => Phase==1?Wave:Wave+2;
         Transform arena, actors, effects;
@@ -35,7 +35,14 @@ namespace MiniMyHeroes {
         bool exitOpen;
         public bool ExitOpen => exitOpen;
         public const int RoomCount=5;
-        float CenterX => DungeonLayout.Center(Room);
+        Vector2 Center => DungeonLayout.Center(Room);
+        public Vector2 ExitDirection => Room<RoomCount?DungeonLayout.Direction(Room):Vector2.zero;
+        public string ExitLabel => ExitDirection.x>0?"direita →":ExitDirection.x<0?"esquerda ←":ExitDirection.y>0?"cima ↑":"baixo ↓";
+        public Quaternion ActorRotation => cam!=null?cam.transform.rotation:Quaternion.identity;
+        Vector2 cameraFocus;
+        int basicStage, specialStage;
+        float lastBasic=-100f;
+        public int NextBasicStage => Time.time-lastBasic>settings.comboResetWindow?0:basicStage;
         readonly List<OrbDrop> drops=new List<OrbDrop>();
         readonly CombatFeedback feedback=new CombatFeedback();
         readonly DungeonHud hud=new DungeonHud();
@@ -54,7 +61,7 @@ namespace MiniMyHeroes {
                 go.tag="MainCamera";
                 cam=go.AddComponent<Camera>();
             }cam.transform.position=new Vector3(0,0,-10);
-            cam.transform.rotation=Quaternion.identity;
+            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,45),0,0);
             cam.orthographic=true;
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
@@ -75,7 +82,7 @@ namespace MiniMyHeroes {
             energyShots.Clear(); strikes.Clear();
             drops.Clear();
             feedback.Clear();
-            breakRemaining=-1; swingCount=0; exitOpen=false;
+            breakRemaining=-1; swingCount=0; basicStage=0; specialStage=0; lastBasic=-100f; exitOpen=false;
             arena=null;
             choiceModel=null;
             actors=Root("Actors");
@@ -88,7 +95,8 @@ namespace MiniMyHeroes {
             Wave=1;
             Current=State.Combat;
             BuildArena();
-            cam.transform.position=new Vector3(CenterX,0,-10);
+            cameraFocus=Center;
+            PositionCamera();
             Player.ResetPosition(new Vector2(0,-2.5f));
             SpawnWave(settings.firstWaveMelee,settings.firstWaveShooters);
         }
@@ -98,7 +106,9 @@ namespace MiniMyHeroes {
             return g.transform;
         }
         void Update() {
+            cam.transform.rotation=Quaternion.Euler(-Mathf.Clamp(settings.viewTilt,0,45),0,0);
             cam.orthographicSize=Mathf.Max(6.15f,9.7f/Mathf.Max(.1f,cam.aspect));
+            PositionCamera();
             feedback.Tick(Time.deltaTime);
             if(GameInput.Restart) {
                 Restart();
@@ -116,7 +126,7 @@ namespace MiniMyHeroes {
             Player.Tick(dt);
             if(Current!=State.Combat)return;
             // The next encounter starts only after the player physically crosses the corridor.
-            if(exitOpen && Player.transform.position.x>=DungeonLayout.EntryX(Room+1)) {
+            if(exitOpen && DungeonLayout.Progress(Room,(Vector2)Player.transform.position)>=DungeonLayout.EntryProgress(Room)-.001f) {
                 EnterNextRoom();
                 return;
             }
@@ -196,7 +206,8 @@ namespace MiniMyHeroes {
             // Preserve health, cooldowns, experience, buffs and both choices.
             Player.ResetPosition(ClampPosition(arrival,.4f));
             Current=State.Combat;
-            if(next==RoomCount)Spawn(EnemyKind.Boss,new Vector2(CenterX+2.5f,2.2f));
+            basicStage=0; specialStage=0; lastBasic=-100f;
+            if(next==RoomCount)Spawn(EnemyKind.Boss,Center+new Vector2(2.5f,2.2f));
             else SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
         }
         void ChooseUpgrade(AttackUpgrade upgrade) {
@@ -209,12 +220,19 @@ namespace MiniMyHeroes {
             Player.Element=e;
             OpenExit();
         }
+        void PositionCamera() {
+            cam.transform.position=(Vector3)cameraFocus-cam.transform.forward*14f;
+        }
         void LateUpdate() {
             if(Player==null||cam==null)return;
-            float target=exitOpen?Mathf.Clamp(Player.transform.position.x,CenterX,DungeonLayout.Center(Room+1)):CenterX;
-            var p=cam.transform.position;
-            p.x=Mathf.MoveTowards(p.x,target,24f*Time.deltaTime);
-            cam.transform.position=p;
+            Vector2 target=Center;
+            if(exitOpen) {
+                float distance=Vector2.Distance(Center,DungeonLayout.Center(Room+1));
+                float progress=Mathf.Clamp(DungeonLayout.Progress(Room,Player.transform.position),0,distance);
+                target=Center+ExitDirection*progress;
+            }
+            cameraFocus=Vector2.MoveTowards(cameraFocus,target,24f*Time.deltaTime);
+            PositionCamera();
         }
         void ClearBullets() {
             foreach(var b in bullets)if(b!=null)Destroy(b.gameObject);
@@ -224,21 +242,28 @@ namespace MiniMyHeroes {
             Current=State.Lost;
         }
         public Vector2 ClampPosition(Vector2 p,float r) {
-            float left=CenterX-HalfWidth+r, right=CenterX+HalfWidth-r;
-            if(exitOpen && p.x>right) {
-                float limit=Mathf.Max(0,DungeonLayout.CorridorHalf-r);
-                // Outside the doorway, the eastern wall remains solid.
-                bool alreadyInPassage=Player!=null && Player.transform.position.x>right;
-                if(alreadyInPassage || Mathf.Abs(p.y)<=limit) {
-                    return new Vector2(Mathf.Clamp(p.x,right,DungeonLayout.EntryX(Room+1)),Mathf.Clamp(p.y,-limit,limit));
+            Vector2 q=p-Center;
+            if(exitOpen) {
+                Vector2 dir=ExitDirection, side=new Vector2(-dir.y,dir.x);
+                float forward=Vector2.Dot(q,dir), across=Vector2.Dot(q,side);
+                float edge=DungeonLayout.Extent(dir)-r, limit=Mathf.Max(0,DungeonLayout.CorridorHalf-r);
+                if(forward>edge) {
+                    bool inPassage=Player!=null&&DungeonLayout.Progress(Room,Player.transform.position)>edge;
+                    if(inPassage||Mathf.Abs(across)<=limit)
+                        return Center+dir*Mathf.Clamp(forward,edge,DungeonLayout.EntryProgress(Room))+side*Mathf.Clamp(across,-limit,limit);
                 }
             }
-            return new Vector2(Mathf.Clamp(p.x,left,right),Mathf.Clamp(p.y,-HalfHeight+r,HalfHeight-r));
+            return Center+new Vector2(Mathf.Clamp(q.x,-HalfWidth+r,HalfWidth-r),Mathf.Clamp(q.y,-HalfHeight+r,HalfHeight-r));
         }
-        public bool InBounds(Vector2 p,float padding)=>Mathf.Abs(p.x-CenterX)<HalfWidth+padding&&Mathf.Abs(p.y)<HalfHeight+padding;
+        public bool InBounds(Vector2 p,float padding) {
+            Vector2 q=p-Center;
+            return Mathf.Abs(q.x)<HalfWidth+padding&&Mathf.Abs(q.y)<HalfHeight+padding;
+        }
         public Vector2 WorldMouse() {
-            var p=GameInput.Mouse;
-            return cam.ScreenToWorldPoint(new Vector3(p.x,p.y,-cam.transform.position.z));
+            Ray ray=cam.ScreenPointToRay(GameInput.Mouse);
+            if(new Plane(Vector3.forward,Vector3.zero).Raycast(ray,out float distance))
+                return ray.GetPoint(distance);
+            return Player!=null?(Vector2)Player.transform.position:Center;
         }
         void BuildArena() {
             arena=Root("Dungeon — connected rooms");
@@ -248,8 +273,8 @@ namespace MiniMyHeroes {
             int total=melee+shooters;
             for(int i=0;i<total;i++) {
                 float angle=2*Mathf.PI*i/Mathf.Max(1,total)+.25f;
-                Vector2 p=new Vector2(CenterX+Mathf.Cos(angle)*7,Mathf.Sin(angle)*3.65f);
-                if(Vector2.Distance(p,Player.transform.position)<2.6f)p.y=Player.transform.position.y>=0?-3.5f:3.5f;
+                Vector2 p=Center+new Vector2(Mathf.Cos(angle)*7,Mathf.Sin(angle)*3.65f);
+                if(Vector2.Distance(p,Player.transform.position)<2.6f)p=Center-(p-Center);
                 Spawn(i<melee?EnemyKind.Melee:EnemyKind.Shooter,p);
             }
         }
@@ -309,62 +334,71 @@ namespace MiniMyHeroes {
             projectile.Init(this,dir,speed,damage,boss);
             bullets.Add(projectile);
         }
+        public float BasicCadence => settings.basicCooldown*(NextBasicStage==2?1.22f:.89f);
         public void Strike(DungeonPlayer player,bool combo) {
-            Vector2 dir=player.Aim;
-            bool energy=!combo&&player.Upgrade==AttackUpgrade.Energy;
-            float range=combo?settings.comboRange:energy?settings.basicRange*.72f:settings.basicRange;
-            float angle=AttackAngle(combo);
-            Color color=combo?new Color(1,.75f,.35f):ElementColor(player.Element);
-            float duration=Mathf.Max(.05f,settings.slashDuration);
-            SlashEffect.Play(effects,player.transform,dir,range,angle,color,duration,(swingCount++ & 1)!=0);
-            strikes.Add(new PendingStrike{dir=dir,combo=combo,remaining=duration*.44f});
+            int stage;
+            if(combo) { stage=specialStage; specialStage=(specialStage+1)%3; }
+            else { stage=NextBasicStage; basicStage=(stage+1)%3; lastBasic=Time.time; }
+            bool energy=player.Upgrade==AttackUpgrade.Energy;
+            float baseRange=combo?settings.comboRange:settings.basicRange;
+            float range=baseRange*(stage==0?.95f:stage==1?1f:1.22f);
+            float angle=(combo?settings.comboAngle:settings.basicAngle)*(stage==0?.83f:stage==1?1.18f:.48f);
+            if(player.Upgrade==AttackUpgrade.Wide)angle+=settings.wideBonusAngle;
+            angle=Mathf.Clamp(angle,10,360);
+            float multiplier=stage==0?.85f:stage==1?.95f:1.2f;
+            float duration=Mathf.Max(.05f,settings.slashDuration*(stage==0?.85f:stage==1?1f:1.14f));
+            if(combo)duration=Mathf.Min(duration,Mathf.Max(.05f,settings.comboInterval*.92f));
+            Color color=player.Element==Element.None&&combo?new Color(1,.75f,.35f):ElementColor(player.Element);
+            SlashEffect.Play(effects,player.transform,player.Aim,energy?range*.72f:range,angle,color,duration,stage==1,stage);
+            strikes.Add(new PendingStrike{dir=player.Aim,combo=combo,energy=energy,stage=stage,range=range,angle=angle,multiplier=multiplier,element=player.Element,remaining=duration*(stage==2?.51f:.44f)});
         }
-        float AttackAngle(bool combo) => combo?settings.comboAngle:Mathf.Min(360,settings.basicAngle+(Player.Upgrade==AttackUpgrade.Wide?settings.wideBonusAngle:0));
+        public void BeginSpecialCombo() { specialStage=0; }
         void TickStrikes(float dt) {
             for(int i=strikes.Count-1;i>=0;i--) {
                 var hit=strikes[i]; hit.remaining-=dt;
                 if(hit.remaining>0)continue;
-                strikes.RemoveAt(i); ResolveStrike(hit.dir,hit.combo);
+                strikes.RemoveAt(i); ResolveStrike(hit);
             }
         }
-        void ResolveStrike(Vector2 dir,bool combo) {
+        void ResolveStrike(PendingStrike hit) {
             Vector2 origin=Player.transform.position;
-            if(!combo&&Player.Upgrade==AttackUpgrade.Energy) {
-                energyShots.Add(EnergySlash.Launch(this,effects,origin,dir,ElementColor(Player.Element)));
+            if(hit.energy) {
+                energyShots.Add(EnergySlash.Launch(this,effects,origin,hit.dir,ElementColor(hit.element),hit.combo,hit.multiplier,hit.stage,hit.element));
                 return;
             }
-            float range=combo?settings.comboRange:settings.basicRange;
-            float angle=AttackAngle(combo);
             var hits=new List<DungeonEnemy>();
             foreach(var e in enemies) {
                 if(e==null||!e.Alive)continue;
                 Vector2 delta=(Vector2)e.transform.position-origin;
-                if(delta.magnitude<=range+e.Radius && (delta.sqrMagnitude<.02f || Vector2.Angle(dir,delta)<=angle*.5f))hits.Add(e);
+                if(delta.magnitude<=hit.range+e.Radius && (delta.sqrMagnitude<.02f || Vector2.Angle(hit.dir,delta)<=hit.angle*.5f))hits.Add(e);
             }
             foreach(var e in hits) {
                 if(!e.Alive)continue;
-                float dmg=combo?settings.comboFlatDamage+settings.comboMaxHealthFraction*e.MaxHealth:settings.basicDamage;
-                ApplyDirectHit(e,origin,dmg,combo,hits,Player.Element);
+                float dmg=(hit.combo?settings.comboFlatDamage+settings.comboMaxHealthFraction*e.MaxHealth:settings.basicDamage)*hit.multiplier;
+                ApplyDirectHit(e,origin,dmg,hit.combo,hits,hit.element);
             }
         }
-        public void EnergyHit(Vector2 from,Vector2 to,HashSet<DungeonEnemy> already,Element element) {
+        public void EnergyHit(Vector2 from,Vector2 to,HashSet<DungeonEnemy> already,Element element,bool combo,float multiplier,float width) {
             var hits=new List<DungeonEnemy>();
             Vector2 seg=to-from;
             foreach(var e in enemies) {
                 if(e==null||!e.Alive||already.Contains(e))continue;
                 Vector2 target=e.transform.position;
                 float t=seg.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(target-from,seg)/seg.sqrMagnitude):0;
-                if(Vector2.Distance(from+seg*t,target)<=settings.energyWidth*.5f+e.Radius)hits.Add(e);
+                if(Vector2.Distance(from+seg*t,target)<=width*.5f+e.Radius)hits.Add(e);
             }
             foreach(var e in hits)already.Add(e);
-            foreach(var e in hits)if(e.Alive)ApplyDirectHit(e,from,settings.basicDamage*settings.energyDamageMultiplier,false,hits,element);
+            foreach(var e in hits)if(e.Alive) {
+                float dmg=(combo?settings.comboFlatDamage+settings.comboMaxHealthFraction*e.MaxHealth:settings.basicDamage)*settings.energyDamageMultiplier*multiplier;
+                ApplyDirectHit(e,from,dmg,combo,hits,element);
+            }
         }
         void ApplyDirectHit(DungeonEnemy e,Vector2 origin,float dmg,bool combo,List<DungeonEnemy> direct,Element element) {
             Vector2 pos=e.transform.position;
             e.Impact((pos-origin).normalized);
             e.Hurt(dmg);
-            if(dmg>0)AttackImpact.Play(effects,pos,combo?new Color(1,.75f,.35f):ElementColor(element));
-            if(!combo) {
+            if(dmg>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element));
+            if(element!=Element.None) {
                 if(e.Alive)e.ApplyElement(element);
                 if(element==Element.Lightning)Chain(e,direct,dmg);
             }
@@ -403,10 +437,10 @@ namespace MiniMyHeroes {
             if(artifactModel!=null) {
                 choiceModel=Instantiate(artifactModel,arena);
                 choiceModel.name="Blender artifact";
-                choiceModel.transform.position=new Vector3(CenterX,3.0f,-.5f);
+                choiceModel.transform.position=new Vector3(Center.x,Center.y+3.0f,-.5f);
                 choiceModel.transform.localScale=Vector3.one*1.3f;
                 choiceModel.transform.rotation=Quaternion.Euler(0,25,0);
-            }else choiceModel=PrototypeArt.Shape("Artifact placeholder",arena,new Vector2(CenterX,3.6f),Vector2.one*1.2f,PrototypeArt.Orb,ElementColor(Element.Lightning),12);
+            }else choiceModel=PrototypeArt.Shape("Artifact placeholder",arena,Center+Vector2.up*3.6f,Vector2.one*1.2f,PrototypeArt.Orb,ElementColor(Element.Lightning),12);
         }
         void Styles() {
             if(header!=null)return;
@@ -435,17 +469,17 @@ namespace MiniMyHeroes {
             if(Current==State.Choice) {
                 GUI.Box(new Rect(120,142,720,244),"");
                 GUI.Label(new Rect(130,155,700,44),"ESCOLHA UM ARTEFATO",center);
-                GUI.Label(new Rect(148,200,670,30),"Seu ataque básico ganha um efeito elemental. A escolha vale até o fim da partida.",small);
+                GUI.Label(new Rect(148,200,670,30),"Seus ataques básicos e o combo ganham um efeito elemental até o fim da partida.",small);
                 if(GUI.Button(new Rect(145,245,210,100),"1 - FOGO\nQueimadura",button))Choose(Element.Fire);
                 else if(GUI.Button(new Rect(375,245,210,100),"2 - GELO\nLentidão",button))Choose(Element.Ice);
                 else if(GUI.Button(new Rect(605,245,210,100),"3 - RAIO\nDano em cadeia",button))Choose(Element.Lightning);
             }
             if(Current==State.UpgradeChoice) {
                 GUI.Box(new Rect(155,142,650,258),"");
-                GUI.Label(new Rect(165,153,630,40),"NÍVEL 2 — APRIMORE SEU ATAQUE",center);
-                GUI.Label(new Rect(180,197,600,25),"Escolha permanente nesta partida. Seu elemento continua ativo.",small);
-                if(GUI.Button(new Rect(180,235,285,130),"1 - CORTE AMPLO\n+"+settings.wideBonusAngle.ToString("0")+"° de abertura\nMesmo dano e alcance",button))ChooseUpgrade(AttackUpgrade.Wide);
-                else if(GUI.Button(new Rect(495,235,285,130),"2 - LÂMINA DE ENERGIA\nProjétil perfurante\nAlcance: "+settings.energyRange.ToString("0.#"),button))ChooseUpgrade(AttackUpgrade.Energy);
+                GUI.Label(new Rect(165,153,630,40),"NÍVEL 2 — APRIMORE SEUS GOLPES",center);
+                GUI.Label(new Rect(180,197,600,25),"Aprimora o ataque básico e o combo. Seu elemento continua ativo.",small);
+                if(GUI.Button(new Rect(180,235,285,130),"1 - CORTE AMPLO\n+"+settings.wideBonusAngle.ToString("0")+"° de abertura\nBásico e combo",button))ChooseUpgrade(AttackUpgrade.Wide);
+                else if(GUI.Button(new Rect(495,235,285,130),"2 - LÂMINA DE ENERGIA\nBásico e combo à distância\nAlcance base: "+settings.energyRange.ToString("0.#"),button))ChooseUpgrade(AttackUpgrade.Energy);
             }
             if(Current==State.Won||Current==State.Lost) {
                 GUI.Box(new Rect(270,170,420,200),"");

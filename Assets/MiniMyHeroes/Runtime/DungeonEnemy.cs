@@ -38,10 +38,12 @@ namespace MiniMyHeroes {
             Health=MaxHealth;
             Color c=kind==EnemyKind.Shooter?new Color(.75f,.7f,1):Color.white;
             visual=PrototypeArt.Visual(gameObject,kind==EnemyKind.Boss?PrototypeArt.Boss:PrototypeArt.Enemy,c,Vector2.one*(kind==EnemyKind.Boss?2.2f:.95f),9);
+            transform.rotation=game.ActorRotation;
             attackTimer=Random.Range(.5f,1.1f);
         }
         public void Tick(float dt) {
             if(!Alive)return;
+            transform.rotation=game.ActorRotation;
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
                 burnTime-=applied;

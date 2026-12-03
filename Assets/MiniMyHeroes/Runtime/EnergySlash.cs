@@ -5,7 +5,8 @@ namespace MiniMyHeroes {
     public sealed class EnergySlash : MonoBehaviour {
         DungeonGame game;
         Vector2 direction;
-        float remaining;
+        float remaining,width,multiplier;
+        bool combo;
         Element element;
         readonly HashSet<DungeonEnemy> hit=new HashSet<DungeonEnemy>();
         // Thin crescent pointing right. Its full height corresponds to energyWidth.
@@ -17,16 +18,18 @@ namespace MiniMyHeroes {
             if(d<0||d>width)return Color.clear;
             return new Color(1,1,1,d<2?1:Mathf.Lerp(.15f,.85f,1-d/Mathf.Max(.01f,width)));
         });
-        public static EnergySlash Launch(DungeonGame game,Transform parent,Vector2 origin,Vector2 dir,Color tint) {
-            var g=PrototypeArt.Shape("Energy blade",parent,origin,Vector2.one*game.settings.energyWidth,Crescent,Color.Lerp(tint,Color.white,.22f),24);
+        public static EnergySlash Launch(DungeonGame game,Transform parent,Vector2 origin,Vector2 dir,Color tint,bool combo,float multiplier,int stage,Element element) {
+            float width=game.settings.energyWidth*(stage==0?.85f:stage==1?1.4f:.7f)*(combo?1.18f:1f);
+            var g=PrototypeArt.Shape("Energy blade",parent,origin,new Vector2(width*(stage==2?1.6f:1f),width),Crescent,Color.Lerp(tint,Color.white,.22f),24);
             g.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange); s.element=game.Player.Element;
+            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange*(stage==2?1.25f:1f)); s.element=element; s.combo=combo; s.multiplier=multiplier; s.width=width;
             return s;
         }
         public bool Tick(float dt) {
             float step=Mathf.Min(remaining,Mathf.Max(.1f,game.settings.energySpeed)*dt);
             Vector2 from=transform.position,to=from+direction*step;
-            game.EnergyHit(from,to,hit,element); transform.position=to; remaining-=step;
+            if(!game.InBounds(from,0))return false;
+            game.EnergyHit(from,to,hit,element,combo,multiplier,width); transform.position=to; remaining-=step;
             return remaining>.001f&&game.InBounds(to,0);
         }
     }

@@ -16,6 +16,9 @@ namespace MiniMyHeroes {
         [Range(0,180)] public float wideBonusAngle=60;
         [Min(.1f)] public float energyRange=7, energySpeed=12, energyWidth=.95f;
         [Range(0,2)] public float energyDamageMultiplier=1;
+        [Header("Camera and sword sequence")]
+        [Range(0,45)] public float viewTilt=32;
+        [Min(.2f)] public float comboResetWindow=1.05f;
         [Header("Impact")]
         [Min(0)] public float hitStagger=.035f, hitKnockback=.24f;
         [Header("Heal")]

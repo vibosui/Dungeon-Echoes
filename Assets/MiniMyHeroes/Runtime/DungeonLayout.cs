@@ -1,96 +1,120 @@
 using UnityEngine;
 
 namespace MiniMyHeroes {
-    // Pure layout generation. Collision remains mathematical, as in v0.2.1.
+    // Logical XY plane; the orthographic camera tilts over it for a 2.5D view.
     public sealed class DungeonLayout {
-        public const float Spacing=24f, CorridorHalf=1.6f;
-        readonly GameObject[] east=new GameObject[DungeonGame.RoomCount];
-        readonly GameObject[] west=new GameObject[DungeonGame.RoomCount];
-        readonly GameObject[] arrows=new GameObject[DungeonGame.RoomCount-1];
-        static readonly Color doorColor=new Color(.65f,.40f,.22f);
-        public static float Center(int room)=>(room-1)*Spacing;
-        public static float EntryX(int room)=>Center(room)-DungeonGame.HalfWidth+.85f;
-
+        public const float CorridorHalf=1.6f;
+        static readonly Vector2[] centers={new Vector2(0,0),new Vector2(24,0),new Vector2(24,16),new Vector2(0,16),new Vector2(0,32)};
+        static readonly Vector2[] directions={Vector2.right,Vector2.up,Vector2.left,Vector2.down};
+        readonly GameObject[] entries=new GameObject[DungeonGame.RoomCount], exits=new GameObject[DungeonGame.RoomCount], markers=new GameObject[DungeonGame.RoomCount-1];
+        public static Vector2 Center(int room)=>centers[room-1];
+        public static Vector2 Direction(int room)=>(Center(room+1)-Center(room)).normalized;
+        public static float Extent(Vector2 dir)=>Mathf.Abs(dir.x)>.5f?DungeonGame.HalfWidth:DungeonGame.HalfHeight;
+        public static float Progress(int room,Vector2 position)=>Vector2.Dot(position-Center(room),Direction(room));
+        public static float EntryProgress(int room)=>Vector2.Distance(Center(room),Center(room+1))-Extent(Direction(room))+.85f;
         public DungeonLayout(Transform root) {
             for(int room=1;room<=DungeonGame.RoomCount;room++) {
                 BuildRoom(root,room);
                 if(room<DungeonGame.RoomCount)BuildCorridor(root,room);
             }
         }
-        static GameObject Shape(Transform parent,string name,float x,float y,float w,float h,Color tint,int order=-10) {
-            return PrototypeArt.Shape(name,parent,new Vector2(x,y),new Vector2(w,h),PrototypeArt.Square,tint,order);
-        }
         static Transform Group(Transform parent,string name) {
-            var go=new GameObject(name); go.transform.SetParent(parent,false); return go.transform;
+            var go=new GameObject(name);go.transform.SetParent(parent,false);return go.transform;
+        }
+        static GameObject Rect(Transform parent,string name,Vector2 pos,Vector2 size,Color tint,int order) =>
+            PrototypeArt.Shape(name,parent,pos,size,PrototypeArt.Square,tint,order);
+        static Sprite Stone(int variant) => PrototypeArt.Make("stone_v031_"+variant,48,48,(x,y)=>{
+            int hash=unchecked(x*73856093^y*19349663^variant*83492791);
+            float n=(hash&255)/255f;
+            if(x<2||y<2)return new Color(.31f,.33f,.35f);
+            if(x>45||y>45)return new Color(.85f,.86f,.84f);
+            float v=.70f+(n-.5f)*.12f;
+            if((x+variant*7)%29==0&&y>9&&y<19)v*=.75f;
+            if((y+variant*3)%21==0&&x>27&&x<38)v*=.86f;
+            return new Color(v,v,v*1.025f);
+        });
+        static void Tile(Transform parent,Vector2 p,Color tint,int variant) {
+            PrototypeArt.Shape("Beveled stone",parent,p,Vector2.one*.995f,Stone(variant),tint,-20);
+        }
+        static void Wall(Transform parent,Vector2 p,Vector2 dir,float length,Color tint) {
+            if(length<=0)return;
+            bool vertical=Mathf.Abs(dir.x)>.5f;
+            Vector2 size=vertical?new Vector2(.42f,length):new Vector2(length,.42f);
+            Rect(parent,"Wall shadow",p+Vector2.down*.12f,size+Vector2.one*.10f,new Color(.025f,.036f,.055f,.85f),-11);
+            Rect(parent,"Stone wall",p,size,tint,-10);
+            Vector2 side=new Vector2(-dir.y,dir.x);
+            int n=Mathf.Max(1,Mathf.FloorToInt(length/.8f));
+            for(int i=0;i<n;i++) {
+                float along=(i+.5f)*length/n-length*.5f;
+                Rect(parent,"Masonry",p+side*along,vertical?new Vector2(.32f,length/n-.045f):new Vector2(length/n-.045f,.32f),tint*1.16f,-9);
+            }
         }
         void BuildRoom(Transform root,int room) {
             var group=Group(root,"Room "+room);
-            float cx=Center(room);
-            Color floor=room<=2?new Color(.14f,.19f,.23f):room==5?new Color(.19f,.12f,.24f):new Color(.13f,.19f,.26f);
-            Color alternate=floor*1.12f; alternate.a=1;
-            Color wall=room<=2?new Color(.35f,.44f,.47f):new Color(.51f,.34f,.53f);
+            Vector2 c=Center(room);
+            Color floor=room<=2?new Color(.24f,.32f,.35f):room==5?new Color(.35f,.23f,.38f):new Color(.24f,.29f,.39f);
+            Color wall=room<=2?new Color(.38f,.47f,.50f):new Color(.48f,.40f,.57f);
             for(int x=-8;x<=8;x++)for(int y=-4;y<=4;y++)
-                Shape(group,"Stone tile",cx+x,y,.98f,.98f,((x+y)&1)==0?floor:alternate,-20);
-            for(int sign=-1;sign<=1;sign+=2) {
-                Shape(group,"Horizontal wall",cx,sign*4.75f,17.6f,.36f,wall);
-                for(int x=-7;x<=7;x+=2) {
-                    Shape(group,"Wall trim",cx+x,sign*4.25f,.45f,.16f,wall,-8);
-                    if(x==-5||x==5) {
-                        Shape(group,"Sconce",cx+x,sign*4.08f,.24f,.22f,new Color(.29f,.22f,.19f),-8);
-                        PrototypeArt.Shape("Ember",group,new Vector2(cx+x,sign*3.91f),Vector2.one*.19f,PrototypeArt.Orb,new Color(1,.62f,.25f),-7);
-                    }
+                Tile(group,c+new Vector2(x,y),floor*(.95f+.05f*((x*x+y*y+room)%3)),(x*x+3*y*y+room)%5);
+            foreach(Vector2 dir in directions) {
+                Vector2 side=new Vector2(-dir.y,dir.x);
+                float edge=Extent(dir)+.2f, half=Extent(side)+.25f;
+                Vector2 face=c+dir*edge;
+                bool entry=room>1&&dir==-Direction(room-1),exit=room<DungeonGame.RoomCount&&dir==Direction(room);
+                if(!entry&&!exit)Wall(group,face,dir,half*2,wall);
+                else {
+                    float section=half-CorridorHalf;
+                    Wall(group,face+side*(CorridorHalf+section*.5f),dir,section,wall);
+                    Wall(group,face-side*(CorridorHalf+section*.5f),dir,section,wall);
+                    var door=Group(group,entry?"Entry gate":"Exit gate");
+                    bool vertical=Mathf.Abs(dir.x)>.5f;
+                    Rect(door,"Bronze gate",face,vertical?new Vector2(.45f,CorridorHalf*2):new Vector2(CorridorHalf*2,.45f),new Color(.55f,.30f,.15f),-6);
+                    for(int k=-3;k<=3;k++)Rect(door,"Gate bars",face+side*k*.42f,vertical?new Vector2(.52f,.11f):new Vector2(.11f,.52f),new Color(.86f,.65f,.34f),-5);
+                    if(entry)entries[room-1]=door.gameObject;else exits[room-1]=door.gameObject;
                 }
-                float sx=cx+sign*8.7f;
-                bool passage=sign<0?room>1:room<DungeonGame.RoomCount;
-                if(!passage) {
-                    Shape(group,"Outer wall",sx,0,.36f,9.7f,wall);
-                    continue;
+                foreach(float sign in new[]{-1f,1f}) {
+                    Vector2 p=face+side*sign*(half-1.05f)-dir*.48f;
+                    Rect(group,"Sconce base",p,Vector2.one*.35f,new Color(.24f,.19f,.17f),-7);
+                    PrototypeArt.Shape("Amber halo",group,p,Vector2.one*.95f,PrototypeArt.Orb,new Color(1,.49f,.17f,.10f),-18);
+                    PrototypeArt.Shape("Ember",group,p,Vector2.one*.23f,PrototypeArt.Orb,new Color(1,.66f,.30f),-6);
                 }
-                float section=4.85f-CorridorHalf;
-                Shape(group,"Side wall upper",sx,CorridorHalf+section*.5f,.36f,section,wall);
-                Shape(group,"Side wall lower",sx,-CorridorHalf-section*.5f,.36f,section,wall);
-                var door=Group(group,"Closed gate "+(sign<0?"west":"east"));
-                Shape(door,"Gate",sx,0,.36f,CorridorHalf*2,doorColor,-6);
-                for(int k=-2;k<=2;k++)Shape(door,"Gate band",sx,k*.54f,.52f,.12f,new Color(.92f,.67f,.31f),-5);
-                if(sign<0)west[room-1]=door.gameObject; else east[room-1]=door.gameObject;
             }
-            // Decorative markings stay below all actors and do not affect movement.
-            Color sigil=room==5?new Color(.78f,.35f,.68f,.22f):new Color(.46f,.66f,.78f,.14f);
+            Color sigil=room==5?new Color(.82f,.38f,.68f,.26f):new Color(.54f,.75f,.86f,.19f);
             if(room==2||room==4||room==5) {
-                PrototypeArt.Shape("Floor seal",group,new Vector2(cx,0),Vector2.one*(room==5?5f:3f),PrototypeArt.Orb,sigil,-19);
-                float span=room==5?2.25f:1.3f;
-                for(int k=0;k<4;k++) {
-                    float a=k*Mathf.PI*.5f;
-                    var rune=Shape(group,"Seal rune",cx+Mathf.Cos(a)*span,Mathf.Sin(a)*span,.24f,.24f,sigil,-18);
-                    rune.transform.rotation=Quaternion.Euler(0,0,45);
+                float radius=room==5?2.45f:1.5f;
+                for(int i=0;i<32;i++) {
+                    float a=i*Mathf.PI/16;
+                    Vector2 v=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                    var rune=Rect(group,"Seal",c+v*radius,new Vector2(.25f,.07f),sigil,-19);
+                    rune.transform.rotation=Quaternion.Euler(0,0,a*Mathf.Rad2Deg+90);
                 }
             }
         }
         void BuildCorridor(Transform root,int room) {
             var group=Group(root,"Corridor "+room+" to "+(room+1));
-            float cx=Center(room);
-            Color floor=new Color(.11f,.15f,.19f), wall=new Color(.27f,.35f,.40f);
-            for(int x=9;x<=15;x++)for(int y=-1;y<=1;y++)
-                Shape(group,"Corridor tile",cx+x,y,.98f,.98f,((x+y)&1)==0?floor:new Color(.13f,.17f,.21f),-20);
-            for(int sign=-1;sign<=1;sign+=2)
-                Shape(group,"Corridor wall",cx+Spacing*.5f,sign*CorridorHalf,Spacing-17f,.28f,wall);
-            var marker=Group(group,"Open passage marker");
-            Color green=new Color(.37f,.87f,.62f,.9f);
-            for(int k=0;k<3;k++) {
-                float x=cx+9.6f+k*1.5f;
-                var upper=Shape(marker,"Arrow upper",x,.24f,.68f,.13f,green,-17);
-                upper.transform.rotation=Quaternion.Euler(0,0,-45);
-                var lower=Shape(marker,"Arrow lower",x,-.24f,.68f,.13f,green,-17);
-                lower.transform.rotation=Quaternion.Euler(0,0,45);
+            Vector2 c=Center(room),dir=Direction(room),side=new Vector2(-dir.y,dir.x);
+            float start=Extent(dir),end=Vector2.Distance(c,Center(room+1))-Extent(dir);
+            float length=end-start;
+            for(int i=0;i<Mathf.CeilToInt(length);i++) {
+                float d=start+(i+.5f)*length/Mathf.CeilToInt(length);
+                for(int y=-1;y<=1;y++)Tile(group,c+dir*d+side*y,new Color(.19f,.25f,.29f),(i+y+6)%5);
             }
-            arrows[room-1]=marker.gameObject;
-            marker.gameObject.SetActive(false);
+            foreach(float sign in new[]{-1f,1f})
+                Wall(group,c+dir*((start+end)*.5f)+side*sign*CorridorHalf,side,length,new Color(.28f,.37f,.41f));
+            var marker=Group(group,"Open passage marker");
+            float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
+            for(int k=0;k<3;k++) {
+                Vector2 pos=c+dir*(start+length*(k+1)/4);
+                foreach(float sign in new[]{-1f,1f}) {
+                    var arrow=Rect(marker,"Arrow",pos+side*sign*.17f,new Vector2(.52f,.09f),new Color(.45f,.92f,.68f),-17);
+                    arrow.transform.rotation=Quaternion.Euler(0,0,angle-sign*45);
+                }
+            }
+            markers[room-1]=marker.gameObject;marker.gameObject.SetActive(false);
         }
         public void SetPassage(int room,bool open) {
             if(room<1||room>=DungeonGame.RoomCount)return;
-            east[room-1].SetActive(!open);
-            west[room].SetActive(!open);
-            arrows[room-1].SetActive(open);
+            exits[room-1].SetActive(!open);entries[room].SetActive(!open);markers[room-1].SetActive(open);
         }
     }
 }

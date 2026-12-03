@@ -46,20 +46,27 @@ namespace MiniMyHeroes {
                 Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
             }
             DrawMap(g);
-            if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(310,94,340,23),"PORTA ABERTA  ·  Siga para a direita →",center,gold);
+            Text(new Rect(12,455,350,20),"SEQUÊNCIA  "+(g.NextBasicStage+1)+" / 3  ·  "+(g.NextBasicStage==0?"CORTE":g.NextBasicStage==1?"VARREDURA":"ESTOCADA"),label,gold);
+            if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(305,94,350,23),"PORTA ABERTA  ·  Siga para "+g.ExitLabel,center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,94,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
         }
         void DrawMap(DungeonGame g) {
-            // The minimap matches the physical order of the connected rooms.
-            const float start=389, y=68, step=38;
-            for(int i=0;i<DungeonGame.RoomCount;i++) {
-                int room=i+1;
-                float x=start+i*step;
-                if(i>0) Fill(new Rect(x-14,y+9,14,3),room<=g.Room || (room==g.Room+1&&g.ExitOpen)?gold:line);
-                Color tint=room==g.Room?gold:room<g.Room?new Color(.25f,.65f,.46f):line;
-                Fill(new Rect(x,y,24,22),tint);
-                Fill(new Rect(x+2,y+2,20,18),panel);
-                Text(new Rect(x,y,24,22),room==5?"B":room.ToString(),center,tint);
+            Panel(new Rect(816,94,132,142));
+            Text(new Rect(819,97,126,18),"MASMORRA",center,gold);
+            const float x0=837, y0=211, sx=62, sy=40;
+            for(int room=1;room<DungeonGame.RoomCount;room++) {
+                Vector2 a=DungeonLayout.Center(room),b=DungeonLayout.Center(room+1);
+                Vector2 u=new Vector2(x0+a.x/24*sx,y0-a.y/16*sy), v=new Vector2(x0+b.x/24*sx,y0-b.y/16*sy);
+                Color c=room<g.Room||(room==g.Room&&g.ExitOpen)?gold:line;
+                if(Mathf.Abs(u.x-v.x)>1)Fill(new Rect(Mathf.Min(u.x,v.x),u.y-1,Mathf.Abs(u.x-v.x),3),c);
+                else Fill(new Rect(u.x-1,Mathf.Min(u.y,v.y),3,Mathf.Abs(u.y-v.y)),c);
+            }
+            for(int room=1;room<=DungeonGame.RoomCount;room++) {
+                Vector2 p=DungeonLayout.Center(room);
+                float x=x0+p.x/24*sx-12,y=y0-p.y/16*sy-10;
+                Color tint=room==g.Room?gold:room<g.Room?new Color(.25f,.65f,.46f):muted;
+                Fill(new Rect(x,y,25,21),tint); Fill(new Rect(x+2,y+2,21,17),panel);
+                Text(new Rect(x,y,25,21),room==5?"B":room.ToString(),center,tint);
             }
         }
     }

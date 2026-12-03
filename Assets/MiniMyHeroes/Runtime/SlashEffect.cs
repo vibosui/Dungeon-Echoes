@@ -11,6 +11,7 @@ namespace MiniMyHeroes {
         readonly Vector3[] vertices=new Vector3[(Segments+1)*3];
         readonly Color[] colors=new Color[(Segments+1)*3];
         float elapsed,duration,range,angle,aim,sign;
+        int stage;
         Color tint;
         static Sprite Sword => PrototypeArt.Make("slash_sword_v021",64,64,(x,y)=> {
             float dy=Mathf.Abs(y-31.5f);
@@ -19,12 +20,12 @@ namespace MiniMyHeroes {
             if(x>=20&&x<60&&dy<Mathf.Min(3.6f,(60-x)*.55f))return y>=32?Color.white:new Color(.53f,.76f,.9f);
             return Color.clear;
         });
-        public static void Play(Transform parent,Transform owner,Vector2 dir,float range,float angle,Color color,float duration,bool reverse) {
-            var root=new GameObject("Sword sweep v021");
+        public static void Play(Transform parent,Transform owner,Vector2 dir,float range,float angle,Color color,float duration,bool reverse,int stage=0) {
+            var root=new GameObject("Sword motion "+stage);
             root.transform.SetParent(parent,false); root.transform.position=owner.position;
             var fx=root.AddComponent<SlashEffect>();
             fx.owner=owner; fx.range=range; fx.angle=angle; fx.aim=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
-            fx.tint=color; fx.duration=Mathf.Max(.05f,duration); fx.sign=reverse?-1:1;
+            fx.stage=stage; fx.tint=color; fx.duration=Mathf.Max(.05f,duration); fx.sign=reverse?-1:1;
             var sword=new GameObject("Sword blade"); sword.transform.SetParent(root.transform,false);
             fx.swordRenderer=PrototypeArt.Visual(sword,Sword,Color.white,Vector2.one*range*1.22f,26); fx.blade=sword.transform;
             fx.BuildRibbon(); fx.Render();
@@ -58,15 +59,16 @@ namespace MiniMyHeroes {
             }
             return 1+.065f*Mathf.SmoothStep(0,1,(t-.75f)/.25f);
         }
-        float Degrees(float progress)=>aim+sign*Mathf.LerpUnclamped(-angle*.5f,angle*.5f,progress);
+        float Degrees(float progress)=>stage==2?aim+Mathf.Sin(progress*Mathf.PI)*angle*.10f:aim+sign*Mathf.LerpUnclamped(-angle*.5f,angle*.5f,progress);
         static Vector2 Polar(float degrees,float r) { float a=degrees*Mathf.Deg2Rad; return new Vector2(Mathf.Cos(a),Mathf.Sin(a))*r; }
-        float Radius(float progress)=>range*(.92f+.08f*Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI));
+        float Radius(float progress)=>stage==2?range*Mathf.Lerp(.53f,1.0f,Mathf.Clamp01(progress)):range*(.92f+.08f*Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI));
         void Update() { elapsed+=Time.deltaTime; if(elapsed>=duration||owner==null) { Destroy(gameObject); return; } Render(); }
         void Render() {
             if(owner==null)return;
             transform.position=owner.position;
             float t=Mathf.Clamp01(elapsed/duration), progress=Sweep(t);
             float fade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,t));
+            if(stage==2&&t>.75f)progress=Mathf.Lerp(1,.52f,Mathf.SmoothStep(0,1,(t-.75f)/.25f));
             float a=Degrees(progress);
             blade.localRotation=Quaternion.Euler(0,0,a);
             // Sprite's point is at ~.44 of its width; align point with the ribbon.
@@ -81,7 +83,10 @@ namespace MiniMyHeroes {
                 float width=range*.105f*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*u)),.7f);
                 float alpha=fade*Mathf.Pow(u,.65f)*Mathf.SmoothStep(0,1,(1-u)*10);
                 int n=i*3;
-                vertices[n]=Polar(d,r-width); vertices[n+1]=Polar(d,r-width*.19f); vertices[n+2]=Polar(d,r);
+                if(stage==2) {
+                    Vector2 along=Polar(aim,r), across=Polar(aim+90,width*.75f);
+                    vertices[n]=along-across; vertices[n+1]=along; vertices[n+2]=along+across;
+                } else { vertices[n]=Polar(d,r-width); vertices[n+1]=Polar(d,r-width*.19f); vertices[n+2]=Polar(d,r); }
                 colors[n]=new Color(tint.r,tint.g,tint.b,0);
                 Color middle=Color.Lerp(tint,Color.white,.13f); middle.a=alpha*.78f; colors[n+1]=middle;
                 Color edge=Color.Lerp(tint,Color.white,.72f); edge.a=alpha; colors[n+2]=edge;
