@@ -31,6 +31,11 @@ namespace MiniMyHeroes {
         readonly List<PendingStrike> strikes=new List<PendingStrike>();
         public int Room => Phase==1?Wave:Wave+2;
         Transform arena, actors, effects;
+        DungeonLayout layout;
+        bool exitOpen;
+        public bool ExitOpen => exitOpen;
+        public const int RoomCount=5;
+        float CenterX => DungeonLayout.Center(Room);
         readonly List<OrbDrop> drops=new List<OrbDrop>();
         readonly CombatFeedback feedback=new CombatFeedback();
         readonly DungeonHud hud=new DungeonHud();
@@ -70,7 +75,7 @@ namespace MiniMyHeroes {
             energyShots.Clear(); strikes.Clear();
             drops.Clear();
             feedback.Clear();
-            breakRemaining=-1; swingCount=0;
+            breakRemaining=-1; swingCount=0; exitOpen=false;
             arena=null;
             choiceModel=null;
             actors=Root("Actors");
@@ -83,6 +88,7 @@ namespace MiniMyHeroes {
             Wave=1;
             Current=State.Combat;
             BuildArena();
+            cam.transform.position=new Vector3(CenterX,0,-10);
             Player.ResetPosition(new Vector2(0,-2.5f));
             SpawnWave(settings.firstWaveMelee,settings.firstWaveShooters);
         }
@@ -109,6 +115,11 @@ namespace MiniMyHeroes {
             float dt=Time.deltaTime;
             Player.Tick(dt);
             if(Current!=State.Combat)return;
+            // The next encounter starts only after the player physically crosses the corridor.
+            if(exitOpen && Player.transform.position.x>=DungeonLayout.EntryX(Room+1)) {
+                EnterNextRoom();
+                return;
+            }
             TickStrikes(dt);
             for(int i=energyShots.Count-1;i>=0;i--) {
                 var shot=energyShots[i];
@@ -135,7 +146,7 @@ namespace MiniMyHeroes {
                     drops.RemoveAt(i);
                 }
             }
-            if(enemies.Count==0) {
+            if(enemies.Count==0 && !exitOpen) {
                 if(breakRemaining<0) {
                     ClearBullets();
                     breakRemaining=Phase==2&&Wave==3?Mathf.Min(.65f,settings.waveBreak):settings.waveBreak;
@@ -145,45 +156,65 @@ namespace MiniMyHeroes {
             }
         }
         void Advance() {
-            ClearBullets();
-            foreach(var shot in energyShots)if(shot!=null)Destroy(shot.gameObject);
-            energyShots.Clear(); strikes.Clear();
-            if(Phase==1 && Wave==1) {
-                Wave=2;
-                SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
-                return;
-            }if(Phase==1) {
-                ClearDrops();
+            ClearCombatEffects();
+            if(Room==RoomCount) { Current=State.Won; return; }
+            if(Room==2) {
                 Current=State.Choice;
                 ShowArtifact();
                 return;
-            }if(Wave==1) {
-                Wave=2;
-                BuildArena();
-                SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
-                return;
-            }if(Wave==2) {
-                ClearDrops();
+            }
+            if(Room==4) {
                 Current=State.UpgradeChoice;
                 return;
-            }Current=State.Won;
+            }
+            OpenExit();
+        }
+        void ClearCombatEffects() {
+            ClearBullets();
+            foreach(var shot in energyShots)if(shot!=null)Destroy(shot.gameObject);
+            energyShots.Clear(); strikes.Clear();
+        }
+        void OpenExit() {
+            if(Room>=RoomCount)return;
+            Current=State.Combat;
+            exitOpen=true;
+            breakRemaining=-1;
+            layout.SetPassage(Room,true);
+        }
+        void EnterNextRoom() {
+            if(!exitOpen||Room>=RoomCount)return;
+            int previous=Room, next=previous+1;
+            ClearCombatEffects();
+            ClearDrops();
+            feedback.Clear();
+            layout.SetPassage(previous,false);
+            exitOpen=false;
+            breakRemaining=-1;
+            Phase=next<=2?1:2;
+            Wave=next<=2?next:next-2;
+            Vector2 arrival=Player.transform.position;
+            // Preserve health, cooldowns, experience, buffs and both choices.
+            Player.ResetPosition(ClampPosition(arrival,.4f));
+            Current=State.Combat;
+            if(next==RoomCount)Spawn(EnemyKind.Boss,new Vector2(CenterX+2.5f,2.2f));
+            else SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
         }
         void ChooseUpgrade(AttackUpgrade upgrade) {
             if(Current!=State.UpgradeChoice || upgrade==AttackUpgrade.None)return;
             Player.SelectUpgrade(upgrade);
-            Wave=3; Current=State.Combat;
-            Player.ResetPosition(new Vector2(0,-2.5f));
-            Spawn(EnemyKind.Boss,new Vector2(0,2.5f));
+            OpenExit();
         }
         void Choose(Element e) {
             if(Current!=State.Choice)return;
             Player.Element=e;
-            Phase=2;
-            Wave=1;
-            Current=State.Combat;
-            BuildArena();
-            Player.ResetPosition(new Vector2(0,-2.5f));
-            SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
+            OpenExit();
+        }
+        void LateUpdate() {
+            if(Player==null||cam==null)return;
+            float target=exitOpen?Mathf.Clamp(Player.transform.position.x,CenterX,DungeonLayout.Center(Room+1)):CenterX;
+            var p=cam.transform.position;
+            p.x=Mathf.MoveTowards(p.x,target,24f*Time.deltaTime);
+            cam.transform.position=p;
         }
         void ClearBullets() {
             foreach(var b in bullets)if(b!=null)Destroy(b.gameObject);
@@ -192,40 +223,33 @@ namespace MiniMyHeroes {
         public void Lose() {
             Current=State.Lost;
         }
-        public Vector2 ClampPosition(Vector2 p,float r)=>new Vector2(Mathf.Clamp(p.x,-HalfWidth+r,HalfWidth-r),Mathf.Clamp(p.y,-HalfHeight+r,HalfHeight-r));
-        public bool InBounds(Vector2 p,float padding)=>Mathf.Abs(p.x)<HalfWidth+padding&&Mathf.Abs(p.y)<HalfHeight+padding;
+        public Vector2 ClampPosition(Vector2 p,float r) {
+            float left=CenterX-HalfWidth+r, right=CenterX+HalfWidth-r;
+            if(exitOpen && p.x>right) {
+                float limit=Mathf.Max(0,DungeonLayout.CorridorHalf-r);
+                // Outside the doorway, the eastern wall remains solid.
+                bool alreadyInPassage=Player!=null && Player.transform.position.x>right;
+                if(alreadyInPassage || Mathf.Abs(p.y)<=limit) {
+                    return new Vector2(Mathf.Clamp(p.x,right,DungeonLayout.EntryX(Room+1)),Mathf.Clamp(p.y,-limit,limit));
+                }
+            }
+            return new Vector2(Mathf.Clamp(p.x,left,right),Mathf.Clamp(p.y,-HalfHeight+r,HalfHeight-r));
+        }
+        public bool InBounds(Vector2 p,float padding)=>Mathf.Abs(p.x-CenterX)<HalfWidth+padding&&Mathf.Abs(p.y)<HalfHeight+padding;
         public Vector2 WorldMouse() {
             var p=GameInput.Mouse;
             return cam.ScreenToWorldPoint(new Vector3(p.x,p.y,-cam.transform.position.z));
         }
         void BuildArena() {
-            if(arena!=null) {
-                arena.gameObject.SetActive(false);
-                Destroy(arena.gameObject);
-            }arena=Root("Phase "+Phase+" Arena");
-            choiceModel=null;
-            Color a=Phase==1?new Color(.14f,.19f,.23f):Wave==2?new Color(.13f,.19f,.26f):new Color(.19f,.12f,.24f), b=a*1.12f;
-            b.a=1;
-            for(int x=-8;x<=8;x++)for(int y=-4;y<=4;y++)PrototypeArt.Shape("Floor",arena,new Vector2(x,y),Vector2.one*.98f,PrototypeArt.Square,((x+y)&1)==0?a:b,-20);
-            var wall=Phase==1?new Color(.35f,.44f,.47f):new Color(.51f,.34f,.53f);
-            foreach(float sign in new[]{-1f,1f}) {
-                PrototypeArt.Shape("Wall",arena,new Vector2(0,sign*4.75f),new Vector2(17.6f,.36f),PrototypeArt.Square,wall,-10);
-                PrototypeArt.Shape("Wall",arena,new Vector2(sign*8.7f,0),new Vector2(.36f,9.7f),PrototypeArt.Square,wall,-10);
-            }
-            for(int i=0;i<8;i++) {
-                float x=-7+2*i;
-                foreach(float y in new[]{-4.25f,4.25f})PrototypeArt.Shape("Trim",arena,new Vector2(x,y),new Vector2(.45f,.16f),PrototypeArt.Square,wall,-8);
-            }
-            if(Phase==2) {
-                PrototypeArt.Shape("Sanctuary seal",arena,Vector2.zero,Vector2.one*5,PrototypeArt.Orb,new Color(.55f,.2f,.7f,.15f),-19);
-            }
+            arena=Root("Dungeon — connected rooms");
+            layout=new DungeonLayout(arena);
         }
         void SpawnWave(int melee,int shooters) {
             int total=melee+shooters;
             for(int i=0;i<total;i++) {
                 float angle=2*Mathf.PI*i/Mathf.Max(1,total)+.25f;
-                Vector2 p=new Vector2(Mathf.Cos(angle)*7,Mathf.Sin(angle)*3.65f);
-                if(Vector2.Distance(p,Player.transform.position)<2.6f)p.y=3.5f;
+                Vector2 p=new Vector2(CenterX+Mathf.Cos(angle)*7,Mathf.Sin(angle)*3.65f);
+                if(Vector2.Distance(p,Player.transform.position)<2.6f)p.y=Player.transform.position.y>=0?-3.5f:3.5f;
                 Spawn(i<melee?EnemyKind.Melee:EnemyKind.Shooter,p);
             }
         }
@@ -379,10 +403,10 @@ namespace MiniMyHeroes {
             if(artifactModel!=null) {
                 choiceModel=Instantiate(artifactModel,arena);
                 choiceModel.name="Blender artifact";
-                choiceModel.transform.position=new Vector3(0,3.0f,-.5f);
+                choiceModel.transform.position=new Vector3(CenterX,3.0f,-.5f);
                 choiceModel.transform.localScale=Vector3.one*1.3f;
                 choiceModel.transform.rotation=Quaternion.Euler(0,25,0);
-            }else choiceModel=PrototypeArt.Shape("Artifact placeholder",arena,new Vector2(0,3.6f),Vector2.one*1.2f,PrototypeArt.Orb,ElementColor(Element.Lightning),12);
+            }else choiceModel=PrototypeArt.Shape("Artifact placeholder",arena,new Vector2(CenterX,3.6f),Vector2.one*1.2f,PrototypeArt.Orb,ElementColor(Element.Lightning),12);
         }
         void Styles() {
             if(header!=null)return;

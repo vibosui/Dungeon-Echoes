@@ -45,7 +45,22 @@ namespace MiniMyHeroes {
                 Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,new Color(.83f,.25f,.39f));
                 Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
             }
-            if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,80,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
+            DrawMap(g);
+            if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(310,94,340,23),"PORTA ABERTA  ·  Siga para a direita →",center,gold);
+            else if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,94,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
+        }
+        void DrawMap(DungeonGame g) {
+            // The minimap matches the physical order of the connected rooms.
+            const float start=389, y=68, step=38;
+            for(int i=0;i<DungeonGame.RoomCount;i++) {
+                int room=i+1;
+                float x=start+i*step;
+                if(i>0) Fill(new Rect(x-14,y+9,14,3),room<=g.Room || (room==g.Room+1&&g.ExitOpen)?gold:line);
+                Color tint=room==g.Room?gold:room<g.Room?new Color(.25f,.65f,.46f):line;
+                Fill(new Rect(x,y,24,22),tint);
+                Fill(new Rect(x+2,y+2,20,18),panel);
+                Text(new Rect(x,y,24,22),room==5?"B":room.ToString(),center,tint);
+            }
         }
     }
 }
