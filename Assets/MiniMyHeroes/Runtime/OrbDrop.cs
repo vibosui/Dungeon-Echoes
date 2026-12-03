@@ -23,12 +23,12 @@ namespace MiniMyHeroes {
             DungeonVisuals.Shadow(transform,.58f);
             halo=DungeonVisuals.Glow(transform,Vector2.zero,Tint(k),.92f,109);
         }
-        public bool Tick(float dt,DungeonPlayer player) {
+        public bool Tick(float dt,DungeonPlayer player,DungeonGame game) {
             age+=dt; if(age>=settings.orbLifetime)return false;
             Vector2 target=player.transform.position,pos=transform.position;
             float distance=Vector2.Distance(target,pos);
             if(player.CanCollect(kind)) {
-                if(distance<settings.orbMagnetRadius) { pos=Vector2.MoveTowards(pos,target,settings.orbMagnetSpeed*dt); transform.position=pos; }
+                if(distance<settings.orbMagnetRadius) { Vector2 next=Vector2.MoveTowards(pos,target,settings.orbMagnetSpeed*dt); if(game.InBounds(next,-.05f))pos=next; transform.position=pos; }
                 if(Vector2.Distance(pos,target)<=.45f) { player.Collect(kind); return false; }
             }
             Quaternion rotation=Camera.main!=null?Camera.main.transform.rotation:Quaternion.identity;

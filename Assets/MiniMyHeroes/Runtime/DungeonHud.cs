@@ -52,13 +52,14 @@ namespace MiniMyHeroes {
                 Text(new Rect(305,125,350,35),g.RoomTitle,center,new Color(gold.r,gold.g,gold.b,alpha));
             }
             Text(new Rect(12,455,350,20),"SEQUÊNCIA  "+(g.NextBasicStage+1)+" / 3  ·  "+(g.NextBasicStage==0?"CORTE":g.NextBasicStage==1?"VARREDURA":"ESTOCADA"),label,gold);
-            if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(305,94,350,23),"PORTA ABERTA  ·  Siga para "+g.ExitLabel,center,gold);
+            if(g.Current==DungeonGame.State.Combat&&g.InRespite) Text(new Rect(305,94,350,23),"ANTECÂMARA  ·  Prepare-se para o guardião",center,gold);
+            else if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(305,94,350,23),g.PassageReady?"PORTA ABERTA  ·  Siga para "+g.ExitLabel:"ABRINDO O PORTÃO…",center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,94,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
         }
         void DrawMap(DungeonGame g) {
             Panel(new Rect(817,82,131,141));
             Text(new Rect(819,85,126,18),"MASMORRA",center,gold);
-            const float x0=840, y0=197, sx=62, sy=36;
+            const float x0=840, y0=197, sx=62, sy=30;
             for(int room=1;room<DungeonGame.RoomCount;room++) {
                 Vector2 a=DungeonLayout.Center(room),b=DungeonLayout.Center(room+1);
                 Vector2 u=new Vector2(x0+a.x/24*sx,y0-a.y/16*sy), v=new Vector2(x0+b.x/24*sx,y0-b.y/16*sy);
@@ -66,6 +67,9 @@ namespace MiniMyHeroes {
                 if(Mathf.Abs(u.x-v.x)>1)Fill(new Rect(Mathf.Min(u.x,v.x),u.y-1,Mathf.Abs(u.x-v.x),3),c);
                 else Fill(new Rect(u.x-1,Mathf.Min(u.y,v.y),3,Mathf.Abs(u.y-v.y)),c);
             }
+            float restY=y0-(DungeonLayout.Center(4).y+(DungeonLayout.RespiteStart+DungeonLayout.RespiteEnd)*.5f)/16*sy;
+            Color rest=g.InRespite?gold:g.Room==5?new Color(.25f,.75f,.46f):line;
+            Fill(new Rect(x0-5,restY-5,10,10),rest); Fill(new Rect(x0-3,restY-3,6,6),panel);
             for(int room=1;room<=DungeonGame.RoomCount;room++) {
                 Vector2 p=DungeonLayout.Center(room);
                 float x=x0+p.x/24*sx-12,y=y0-p.y/16*sy-10;

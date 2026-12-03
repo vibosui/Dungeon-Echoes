@@ -41,6 +41,8 @@ namespace MiniMyHeroes {
         public Quaternion ActorRotation => cam!=null?cam.transform.rotation:Quaternion.identity;
         public float TransitionRemaining { get; private set; }
         public string RoomTitle => DungeonLayout.Title(Room);
+        public bool InRespite => Room==4&&exitOpen&&DungeonLayout.Progress(Room,Player.transform.position)>=DungeonLayout.RespiteStart&&DungeonLayout.Progress(Room,Player.transform.position)<=DungeonLayout.RespiteEnd;
+        public bool PassageReady => exitOpen&&layout!=null&&layout.PassageReady(Room);
         Vector2 cameraVelocity;
         public const float WallInset=.12f;
         Vector2 cameraFocus;
@@ -160,7 +162,7 @@ namespace MiniMyHeroes {
             if(Current!=State.Combat)return;
             for(int i=drops.Count-1;i>=0;i--) {
                 var d=drops[i];
-                if(d==null||!d.Tick(dt,Player)) {
+                if(d==null||!d.Tick(dt,Player,this)) {
                     if(d!=null)Destroy(d.gameObject);
                     drops.RemoveAt(i);
                 }
@@ -254,15 +256,23 @@ namespace MiniMyHeroes {
         public Vector2 ClampPosition(Vector2 p,float r) {
             Vector2 q=p-Center, half=DungeonLayout.HalfSize(Room);
             float margin=r+WallInset;
-            if(exitOpen) {
+            if(PassageReady) {
                 Vector2 dir=ExitDirection, side=new Vector2(-dir.y,dir.x);
                 float forward=Vector2.Dot(q,dir), across=Vector2.Dot(q,side);
                 float edge=DungeonLayout.Extent(Room,dir)-margin;
-                float limit=Mathf.Max(0,DungeonLayout.CorridorHalf-margin);
+                float limit=Mathf.Max(0,DungeonLayout.PassageHalf(Room,forward)-margin);
                 if(forward>edge) {
-                    bool inPassage=Player!=null&&DungeonLayout.Progress(Room,Player.transform.position)>edge;
-                    if(inPassage||Mathf.Abs(across)<=limit)
+                    Vector2 previous=Player!=null?(Vector2)Player.transform.position-Center:q;
+                    float prevForward=Vector2.Dot(previous,dir);
+                    bool inPassage=prevForward>edge;
+                    if(inPassage||Mathf.Abs(across)<=limit) {
+                        float narrow=DungeonLayout.CorridorHalf-margin;
+                        if(Room==4&&DungeonLayout.PassageHalf(Room,prevForward)>DungeonLayout.CorridorHalf&&Mathf.Abs(across)>narrow) {
+                            forward=Mathf.Clamp(forward,DungeonLayout.RespiteStart+margin,DungeonLayout.RespiteEnd-margin);
+                            limit=3.6f-margin;
+                        }
                         return Center+dir*Mathf.Clamp(forward,edge,DungeonLayout.EntryProgress(Room))+side*Mathf.Clamp(across,-limit,limit);
+                    }
                 }
             }
             return Center+new Vector2(Mathf.Clamp(q.x,-half.x+margin,half.x-margin),Mathf.Clamp(q.y,-half.y+margin,half.y-margin));

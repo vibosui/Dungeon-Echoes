@@ -35,7 +35,14 @@ namespace MiniMyHeroes {
         public static void Pose(SpriteRenderer visual,Quaternion rotation,float lift) {
             visual.transform.rotation=rotation;
             visual.transform.localPosition=rotation*Vector3.up*lift;
-            visual.sortingOrder=100+Mathf.RoundToInt(Mathf.Clamp(-visual.transform.parent.position.y*.2f,-8,8));
+            // All actor feet are in one encounter at a time; nearer feet draw above distant feet.
+            float y=visual.transform.parent.position.y;
+            float localY=y; float best=float.PositiveInfinity;
+            for(int room=1;room<=DungeonGame.RoomCount;room++) {
+                float d=Vector2.Distance(visual.transform.parent.position,DungeonLayout.Center(room));
+                if(d<best){best=d;localY=y-DungeonLayout.Center(room).y;}
+            }
+            visual.sortingOrder=100+Mathf.RoundToInt(Mathf.Clamp(-localY*2,-12,12));
         }
         public static void Bullet(Transform owner,Vector2 dir,float radius,Color color) {
             var glow=new GameObject("Projectile halo");glow.transform.SetParent(owner,false);

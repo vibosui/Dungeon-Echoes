@@ -16,7 +16,7 @@ namespace MiniMyHeroes {
             entries.Add(new Entry{pos=pos+Vector2.right*Random.Range(-.20f,.20f),text=text,color=tint,life=Mathf.Max(.1f,life)});
         }
         public void Tick(float dt) { for(int i=entries.Count-1;i>=0;i--) { entries[i].age+=dt; if(entries[i].age>=entries[i].life)entries.RemoveAt(i); } }
-        static Vector2 ScreenPoint(Camera cam,Vector2 world,float scale) {
+        static Vector2 ScreenPoint(Camera cam,Vector3 world,float scale) {
             Vector3 p=cam.WorldToScreenPoint(world);
             return new Vector2((p.x-(Screen.width-960*scale)*.5f)/scale,(Screen.height-p.y-(Screen.height-540*scale)*.5f)/scale);
         }
@@ -26,8 +26,7 @@ namespace MiniMyHeroes {
             if(bars)foreach(var e in enemies) {
                 if(e==null||!e.Alive)continue;
                 float w=e.Kind==EnemyKind.Boss?76:42;
-                Vector2 p=ScreenPoint(cam,(Vector2)e.transform.position,scale);
-                p.y-=e.Kind==EnemyKind.Boss?76:36;
+                Vector2 p=ScreenPoint(cam,e.transform.position+cam.transform.up*(e.Kind==EnemyKind.Boss?2.05f:1.03f),scale);
                 DungeonHud.Fill(new Rect(p.x-w*.5f,p.y,w,6),new Color(.035f,.05f,.07f,.95f));
                 DungeonHud.Fill(new Rect(p.x-w*.5f+1,p.y+1,(w-2)*Mathf.Clamp01(e.Health/e.MaxHealth),4),new Color(.93f,.28f,.35f));
             }

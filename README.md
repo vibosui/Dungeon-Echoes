@@ -9,15 +9,15 @@ Branch dev/v0.4, based on validated v0.3.1. Open the existing generated scene an
 4. Flickering torch halos, animated embers/dust, themed rooms, boss rings/throne. Lighting is a sprite-based approximation, not URP real-time light or shadow casting.
 5. Compact HUD, room-title transition, corner minimap with current/cleared/altar/upgrade/boss indicators.
 6. More hit sparks, elemental flash, animated impact rings, special combo trails, projectile cores/halos, energy afterimages, refined loot orbs. Damage and cooldown formulas unchanged.
-7. Five rooms of different dimensions and palettes, decorative perimeter props, a calm decorated passage between upgrade and boss (not an additional combat room). Same route and encounter counts.
+7. Five rooms of different dimensions and palettes, decorative perimeter props, a physical widened, walkable respite antechamber between upgrade and boss (no enemies, no automatic heal). Same route and encounter counts. The boss is further north to make space for the antechamber, which is marked on the minimap.
 8. Volumetric props built from six planar faces, animated gate leaves, smooth camera transition, boss-specific arena. Nonblocking decorative props are intentionally confined to margins.
 
 ## Local testing
 - [ ] Compiles, no missing shaders/materials. View Tilt 45 and 0.
 - [ ] Player and enemies stand on floor, not walls; test each side and doorway.
 - [ ] No wall-crossing enemy shots or energy blades. Verify hit before wall and no duplicate direct damage.
-- [ ] Doors animate and passages work right/up/left/up; camera tracks, new rooms spawn once.
-- [ ] Room sizes differ, no holes at corridor joins, no hidden actor at foreground wall.
+- [ ] Doors animate before traversal is enabled; passages work right/up/left/up; camera tracks, new rooms spawn once.
+- [ ] Room sizes differ, respite shoulders block movement, no holes at corridor joins, no hidden actor at foreground wall.
 - [ ] Pillars, wall faces, shadows, animated torches, dust and boss throne visible.
 - [ ] Orbs, elemental effects, combo, upgrades, damage, XP, cooldowns unchanged.
 - [ ] Minimap, room titles, victory/defeat, restart. Restart removes old geometry and effects.

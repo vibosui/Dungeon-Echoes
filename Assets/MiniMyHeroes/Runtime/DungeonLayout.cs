@@ -6,7 +6,7 @@ namespace MiniMyHeroes {
     // independent textured faces so the existing URP sprite renderer can draw them.
     public sealed class DungeonLayout {
         public const float CorridorHalf=1.6f;
-        static readonly Vector2[] centers={new Vector2(0,0),new Vector2(24,0),new Vector2(24,16),new Vector2(0,16),new Vector2(0,32)};
+        static readonly Vector2[] centers={new Vector2(0,0),new Vector2(24,0),new Vector2(24,16),new Vector2(0,16),new Vector2(0,42)};
         static readonly Vector2[] halves={new Vector2(8.5f,4.5f),new Vector2(7.5f,5.5f),new Vector2(9f,4.25f),new Vector2(7.5f,5f),new Vector2(9f,5.5f)};
         static readonly string[] titles={"Ruínas — vestíbulo","Relicário elemental","Galeria partida","Santuário da ascensão","Trono do guardião"};
         static readonly Vector2[] dirs={Vector2.right,Vector2.up,Vector2.left,Vector2.down};
@@ -28,6 +28,10 @@ namespace MiniMyHeroes {
         public static float Extent(int room,Vector2 dir)=>Mathf.Abs(dir.x)>.5f?HalfSize(room).x:HalfSize(room).y;
         public static float Progress(int room,Vector2 position)=>Vector2.Dot(position-Center(room),Direction(room));
         public static float EntryProgress(int room)=>Vector2.Distance(Center(room),Center(room+1))-Extent(room+1,Direction(room))+.95f;
+        public static float RespiteStart=>9f;
+        public static float RespiteEnd=>17f;
+        public static float PassageHalf(int room,float progress)=>room==4&&progress>=RespiteStart&&progress<=RespiteEnd?3.6f:CorridorHalf;
+        public bool PassageReady(int room)=>room>=1&&room<5&&exits[room-1].openness>=.99f&&entries[room].openness>=.99f;
         public DungeonLayout(Transform root,DungeonSettings s) {
             settings=s;
             for(int room=1;room<=5;room++){BuildRoom(root,room);if(room<5)BuildCorridor(root,room);}
@@ -68,6 +72,8 @@ namespace MiniMyHeroes {
             v.faces[3]=Face(root,"Underside",Vector3.zero,size,Quaternion.identity,tint*.46f,order,2);
             v.faces[4]=Face(root,"Near face",new Vector3(0,-y,z),new Vector2(size.x,height),Quaternion.Euler(90,0,0),tint*.72f,order+2,3);
             v.faces[5]=Face(root,"Raised cap",Vector3.back*height,size,Quaternion.identity,tint*1.13f,order+3,1);
+            // Fixed yaw: the underside and far face never face the camera. Keep the six-sided geometry but avoid overdraw.
+            v.faces[0].enabled=false;v.faces[3].enabled=false;
             foreach(var r in v.faces){var c=r.color;c.a=1;r.color=c;}
             for(int i=0;i<6;i++)v.colors[i]=v.faces[i].color;
             if(fade)foreground.Add(v);
@@ -195,12 +201,30 @@ namespace MiniMyHeroes {
             float start=Extent(room,dir),end=Vector2.Distance(c,Center(room+1))-Extent(room+1,dir),length=end-start;
             Vector2 mid=c+dir*((start+end)*.5f);
             bool horizontal=Mathf.Abs(dir.x)>.5f;
-            Floor(group,mid,horizontal?new Vector2(length*.5f,CorridorHalf):new Vector2(CorridorHalf,length*.5f),room==4?new Color(.35f,.30f,.43f):new Color(.25f,.31f,.35f));
-            foreach(float sign in new[]{-1f,1f})Wall(group,mid+side*sign*(CorridorHalf+.32f),side*sign,length,new Color(.35f,.42f,.46f),room,settings.wallHeight*.55f,side.y*sign<-.5f);
-            if(room==4) {
-                Seal(group,mid,1.10f,new Color(.60f,.84f,1),16);
-                TorchAt(group,mid+side*1.3f,new Color(.52f,.80f,1),room);
-                TorchAt(group,mid-side*1.3f,new Color(.52f,.80f,1),room);
+            Color corridorTint=room==4?new Color(.35f,.30f,.43f):new Color(.25f,.31f,.35f);
+            if(room!=4)Floor(group,mid,horizontal?new Vector2(length*.5f,CorridorHalf):new Vector2(CorridorHalf,length*.5f),corridorTint);
+            else {
+                Floor(group,c+dir*((start+RespiteStart)*.5f),new Vector2(CorridorHalf,(RespiteStart-start)*.5f),corridorTint);
+                Floor(group,c+dir*((RespiteEnd+end)*.5f),new Vector2(CorridorHalf,(end-RespiteEnd)*.5f),corridorTint);
+            }
+            Color passageWall=new Color(.35f,.42f,.46f);
+            if(room!=4) {
+                foreach(float sign in new[]{-1f,1f})Wall(group,mid+side*sign*(CorridorHalf+.32f),side*sign,length,passageWall,room,settings.wallHeight*.55f,side.y*sign<-.5f);
+            } else {
+                float a=RespiteStart,b=RespiteEnd;
+                Vector2 rest=c+dir*((a+b)*.5f);
+                Floor(group,rest,new Vector2(3.6f,(b-a)*.5f),new Color(.27f,.43f,.47f));
+                foreach(float sign in new[]{-1f,1f}) {
+                    Wall(group,c+dir*((start+a)*.5f)+side*sign*(CorridorHalf+.32f),side*sign,a-start,passageWall,room,.70f,false);
+                    Wall(group,c+dir*((b+end)*.5f)+side*sign*(CorridorHalf+.32f),side*sign,end-b,passageWall,room,.70f,false);
+                    Wall(group,rest+side*sign*(3.6f+.32f),side*sign,b-a,passageWall,room,settings.wallHeight,false);
+                    Wall(group,c+dir*(a-.32f)+side*sign*((3.6f+CorridorHalf)*.5f),-dir,3.6f-CorridorHalf,passageWall,room,.72f,true);
+                    Wall(group,c+dir*(b+.32f)+side*sign*((3.6f+CorridorHalf)*.5f),dir,3.6f-CorridorHalf,passageWall,room,settings.wallHeight,false);
+                    Pillar(group,rest+side*sign*3.48f+dir*2.8f,passageWall,room,false,1.15f);
+                    TorchAt(group,rest+side*sign*2.8f,new Color(.52f,.80f,1),room);
+                }
+                Seal(group,rest,2.35f,new Color(.60f,.84f,1),24);
+                Box(group,"Rest shrine",rest+side*2.85f+dir*2.2f,new Vector2(.76f,.76f),.73f,new Color(.40f,.57f,.66f),8,room);
             }
             var marker=Group(group,"Open passage markers");
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
