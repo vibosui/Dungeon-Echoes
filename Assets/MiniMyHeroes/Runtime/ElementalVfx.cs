@@ -36,11 +36,13 @@ namespace MiniMyHeroes {
             if(spoke<.95f||twig)return new Color(.79f,.96f,1,1-r/28f);
             return Color.clear;
         });
-        public static Sprite Shard=>PrototypeArt.Make("v05_ice_shard",32,48,(x,y)=>{
+        public static Sprite Shard=>PrototypeArt.Make("v061_ice_shard",32,48,(x,y)=>{
             float u=(x-15.5f)/15.5f,v=(y-23.5f)/23.5f;
-            float w=(1-Mathf.Abs(v))*.86f;
+            float w=(v>.30f?(1-v)*1.1f:v<-.52f?(v+1)*1.35f:.62f+.11f*v);
             if(Mathf.Abs(u)>w)return Color.clear;
-            Color c=u<-.12f?new Color(.22f,.54f,.88f):u<.15f?new Color(.92f,1,1):new Color(.43f,.86f,1);
+            Color c=u<-.12f?new Color(.12f,.37f,.69f):u<.13f?new Color(.94f,1,1):new Color(.42f,.83f,.99f);
+            if(v>.29f)c=Color.Lerp(c,Color.white,.42f);
+            if(v<-.50f)c=Color.Lerp(c,new Color(.14f,.37f,.66f),.45f);
             if(Mathf.Abs(u)>w-.065f)c=new Color(.80f,.97f,1);
             return c;
         });
@@ -110,21 +112,23 @@ namespace MiniMyHeroes {
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
             if(e==Element.Fire) {
                 // Tight flame crown on the sword tip and tiny sparks shedding backwards.
-                Particle(parent,pos,Flame,Vector2.one*size*.64f,(Vector3)(-dir*.38f),Color.white,.14f,angle-90,0,-.45f);
-                for(int i=0;i<(special?5:3);i++) {
-                    float k=(i-1)*.11f;
+                Particle(parent,pos,Flame,Vector2.one*size*.83f,(Vector3)(-dir*.38f),Color.white,.18f,angle-90,0,-.45f);
+                Particle(parent,pos,DungeonVisuals.Soft,Vector2.one*size*1.5f,Vector3.zero,new Color(1,.32f,.05f,.40f),.13f,0,0,.3f,125);
+                for(int i=0;i<(special?7:5);i++) {
+                    float k=(i-(special?3:2))*.09f;
                     float scale=size*(i%2==0?.14f:.21f);
                     Particle(parent,pos+(Vector3)(side*k),Ember,Vector2.one*scale,
                         (Vector3)(-dir*(.6f+i*.23f)+side*k*4)+Vector3.back*.35f,Color.white,.28f+i*.025f,angle+i*53,110,-.52f);
                 }
             } else if(e==Element.Ice) {
                 // Short hard-edged splinters and snowflake highlights attached to the swing.
-                for(int i=0;i<(special?4:3);i++) {
+                for(int i=0;i<(special?6:4);i++) {
                     float k=(i-1)*.11f;
                     Particle(parent,pos+(Vector3)(side*k),Shard,new Vector2(size*.22f,size*.50f),
                         (Vector3)(-dir*.55f+side*k*5),Color.white,.24f+i*.03f,angle-90+i*41,90+i*23,-.42f);
                 }
-                if(special)Particle(parent,pos,Frost,Vector2.one*size*.72f,Vector3.zero,Color.white,.24f,angle,70,.15f);
+                Particle(parent,pos,Frost,Vector2.one*size*(special?1.0f:.64f),Vector3.zero,Color.white,.23f,angle,70,.15f);
+                Particle(parent,pos,DungeonVisuals.Soft,Vector2.one*size*1.35f,Vector3.zero,new Color(.35f,.79f,1,.31f),.17f,0,0,.4f,125);
             } else {
                 Particle(parent,pos,BoltSprite((int)(Time.time*45)%4),new Vector2(size*1.7f,size*.72f),(Vector3)(-dir*.25f),Color.white,.13f,angle,0,.10f);
                 if(special)Particle(parent,pos,BoltSprite(3),new Vector2(size*1.25f,size*.65f),Vector3.zero,Color.white,.11f,angle+65,0,0);

@@ -1,6 +1,6 @@
 # Dungeon Echoes
 
-**Versão 0.6 — Guardian's Fury (em validação)**
+**Versão 0.6.1 — Guardian's Fury (polimento)**
 
 Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Opção 1 — jogo no Unity). Dungeon Echoes é um RPG de ação para computador, inspirado em My Heroes, com elementos de dungeon crawler, bullet hell e roguelite. O cenário adota uma perspectiva 2.5D inspirada em Hades.
 
@@ -118,3 +118,11 @@ Projeto em desenvolvimento para fins acadêmicos.
 - [ ] Vitória, derrota, reinício e build Windows.
 
 Revisão estática; execução e renderização no Unity devem ser testadas localmente.
+
+## v0.6.1 — dificuldade e refinamento
+
+Menu inicial com Normal (multiplicadores originais), Difícil (HP 1,38; dano 1,25; velocidade inimiga 1,10; velocidade projétil 1,15; intervalo 0,83) e Pesadelo (1,85; 1,60; 1,22; 1,32; 0,68). R reinicia na dificuldade escolhida; tela de fim permite retornar ao menu. O escalonamento de HP também afeta o chefe. XP e quantidade de inimigos não mudam.
+
+Arqueiros substituem conjuradores, com flechas e preparação visível. Sentinelas sinalizam o golpe antes de atacar em vez de causar dano por contato imediato. Malak tem preparação de ataque, além do salto anterior. Arte procedural com armadura facetada, sombreamento e novos quadros de ataque para herói, inimigos e chefe (56/88 px). Estátua alada no centro da antecâmara, pedestal volumétrico e figura esculpida representada por sprite. Efeitos básicos de fogo e gelo reforçados; aura elétrica gera arcos ramificados efêmeros em vez de quatro barras fixas. Sem alteração das fórmulas de dano elemental e fúria.
+
+O FBX de raio corrigido localmente precisa ser commitado pelo desenvolvedor. A atualização não modifica arquivos FBX nem cena/Balance.asset. Próximas etapas: v0.7 áudio licenciado, fala do chefe e créditos; v0.8 seleção de classes. Testar menu, dificuldades, esquiva, flechas, animações, estátua central, partículas, reinício, build. Revisão estática; sem execução Unity.

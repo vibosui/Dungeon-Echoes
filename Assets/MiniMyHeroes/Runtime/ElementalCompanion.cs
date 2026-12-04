@@ -7,7 +7,7 @@ namespace MiniMyHeroes {
         ElementalCrystal crystal;
         SpriteRenderer glow;
         SpriteRenderer[] motes;
-        float angle,age;
+        float angle,age,arcClock;
         public static ElementalCompanion Attach(Transform player,Element e,DungeonSettings s) {
             var root=new GameObject("Elemental companion — "+e);
             root.transform.SetParent(player,false);
@@ -16,7 +16,7 @@ namespace MiniMyHeroes {
         void Build() {
             crystal=ElementalCrystal.Spawn(transform,element,Mathf.Clamp(settings.crystalSize,.35f,1.2f));
             glow=DungeonVisuals.Glow(transform,transform.position,ElementalVfx.Tint(element),2.8f,-3);
-            int count=element==Element.Lightning?4:element==Element.Fire?15:12;
+            int count=element==Element.Lightning?0:element==Element.Fire?15:12;
             motes=new SpriteRenderer[count];
             for(int i=0;i<count;i++) {
                 var g=new GameObject("Aura "+element+" "+i);g.transform.SetParent(transform,false);
@@ -34,6 +34,17 @@ namespace MiniMyHeroes {
             glow.enabled=settings.elementalAura;
             glow.color=new Color(tint.r,tint.g,tint.b,(element==Element.Lightning?.11f:.17f)+.035f*Mathf.Sin(age*3));
             glow.transform.localPosition=Vector3.forward*.008f;
+            if(element==Element.Lightning&&settings.elementalAura) {
+                arcClock-=Time.deltaTime;
+                if(arcClock<=0) {
+                    arcClock=.075f;
+                    float theta=age*2.7f+Mathf.Sin(age*7.1f)*2;
+                    Vector2 center=transform.position;
+                    Vector2 a1=center+new Vector2(Mathf.Cos(theta),Mathf.Sin(theta))*.55f;
+                    Vector2 a2=center+new Vector2(Mathf.Cos(theta+.8f),Mathf.Sin(theta+.8f))*(.85f+.22f*Mathf.Sin(age*11));
+                    ElementalVfx.Bolt(transform,a1,a2,.095f,true);
+                }
+            }
             for(int i=0;i<motes.Length;i++) {
                 var m=motes[i];m.enabled=settings.elementalAura;if(!m.enabled)continue;
                 float seed=i*2.399963f;
