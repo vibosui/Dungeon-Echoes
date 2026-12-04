@@ -41,7 +41,8 @@ namespace MiniMyHeroes {
         float enemyBurn,enemySlow,shockTimer;
         Vector2 shockPosition;
         public SecondaryResource Resource {get;private set;}
-        public void GainImpact(float applied) { Resource.Gain(Mathf.Min(9,applied*.22f)); }
+        float impactLock;
+        public void GainImpact(float applied) { if(applied<=0||impactLock>0)return; Resource.Gain(Mathf.Min(4,applied*.16f)); impactLock=.24f; }
         public void CancelCombo(){comboHits=0;nextCombo=0;attackPose=0;}
         public void EnemyElement(Element e) {
             if(e==Element.Fire)enemyBurn=2.5f;
@@ -75,7 +76,7 @@ namespace MiniMyHeroes {
         public void Init(DungeonGame g) {
             game=g;
             s=g.settings;
-            Health=s.playerHealth; Resource=new SecondaryResource(100,65,8);
+            Health=s.playerHealth; Resource=new SecondaryResource(100,65,3.5f);
             visual=DungeonVisuals.Actor(transform,WarriorArt.Frame(false,0),Color.white,1f,.42f,game.ActorRotation);
         }
         public void ResetPosition(Vector2 pos) {
@@ -86,7 +87,7 @@ namespace MiniMyHeroes {
             if(Health<=0)return;
             DungeonVisuals.Pose(visual,game.ActorRotation,.42f);
             Vector2 move=GameInput.Move;
-            Resource.Tick(dt);
+            Resource.Tick(dt); impactLock=Mathf.Max(0,impactLock-dt);
             enemySlow=Mathf.Max(0,enemySlow-dt);
             if(enemyBurn>0){float burn=Mathf.Min(dt,enemyBurn);enemyBurn-=burn;Health=Mathf.Max(0,Health-3.5f*burn*game.EnemyDamageFactor);if(Health<=0){game.Lose();return;}}
             if(shockTimer>0){shockTimer-=dt;if(shockTimer<=0){game.Pulse(shockPosition,new Color(.8f,.5f,1,.9f),1.7f);if(Vector2.Distance(transform.position,shockPosition)<.85f)Hurt(5);}}
@@ -116,7 +117,7 @@ namespace MiniMyHeroes {
             ComboReady=Mathf.Max(0,ComboReady-cooldownDt);
             if(GameInput.Heal && FuryReady<=0 && FuryRemaining<=0 && Resource.Spend(s.furyCost)) {
                 FuryRemaining=Mathf.Max(.1f,s.furyDuration);
-                FuryReady=Mathf.Max(.1f,s.furyMinimumCooldown); game.Say(transform,"RRRAAAAH!",1.2f,false); game.Sound("fury");
+                FuryReady=Mathf.Max(.1f,s.furyMinimumCooldown); game.Say(transform,"RRRAAAAH!",1.2f,false,"warcryFury"); game.Sound("fury");
                 game.StatusText(transform.position,"FÚRIA",new Color(1,.25f,.39f));
                 game.Pulse(transform.position,new Color(1,.18f,.32f,.7f),1.9f);
             }
@@ -128,7 +129,7 @@ namespace MiniMyHeroes {
                 }
             }
             if(GameInput.Combo && ComboReady<=0 && comboHits==0 && Resource.Spend(s.comboCost)) {
-                ComboReady=s.comboMinimumCooldown; game.Say(transform,"HARRRGHH!",1.0f,false); game.Sound("cast");
+                ComboReady=s.comboMinimumCooldown; game.Say(transform,"HARRRGHH!",1.0f,false,"warcryCombo"); game.Sound("cast");
                 game.BeginSpecialCombo();
                 comboHits=3;
                 nextCombo=0;
@@ -166,7 +167,7 @@ namespace MiniMyHeroes {
         public void Hurt(float amount) {
             if(invulnerable>0 || Health<=0)return;
             float applied=Mathf.Min(Health,Mathf.Max(0,amount*game.EnemyDamageFactor));
-            Health-=applied; if(applied>0){Resource.Gain(Mathf.Min(8,applied*.25f));game.Sound("hurt");}
+            Health-=applied; if(applied>0){Resource.Gain(Mathf.Min(4,applied*.12f));game.Sound("hurt");}
             if(applied>0)game.Feedback(transform.position,applied,FeedbackKind.PlayerDamage,.7f);
             invulnerable=s.invulnerability;
             if(Health<=0)game.Lose();

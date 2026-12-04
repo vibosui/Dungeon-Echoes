@@ -5,6 +5,8 @@ namespace MiniMyHeroes {
         AudioSource cave,music,boss,sfx;
         readonly Dictionary<string,AudioClip> clips=new Dictionary<string,AudioClip>();
         readonly Dictionary<string,float> last=new Dictionary<string,float>();
+        readonly Dictionary<string,AudioClip[]> recordings=new Dictionary<string,AudioClip[]>();
+        readonly Dictionary<string,int> previous=new Dictionary<string,int>();
         public float MusicVolume=.75f,SfxVolume=.70f;
         bool bossStarted;
         public void ResetRun(){bossStarted=false;if(boss!=null){boss.Stop();boss.volume=0;}}
@@ -17,6 +19,8 @@ namespace MiniMyHeroes {
         void Awake(){
             if(FindFirstObjectByType<AudioListener>()==null&&Camera.main!=null)Camera.main.gameObject.AddComponent<AudioListener>();
             cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");
+            foreach(string key in new[]{"slash","heavy","hit","parry","hurt","warcryFury","warcryCombo"})recordings[key]=Resources.LoadAll<AudioClip>("Sfx/"+key);
+            foreach(string key in new[]{"hit","slash","heavy","parry","hurt","warcryFury","warcryCombo","voice","voiceLow","awaken","slam","FireHit","IceHit","LightningHit","bossShot","charge"})clips[key]=Build(key);
         }
         public void Mix(bool menu,bool battle,bool cinematic,bool end,float dt){
             if(battle&&!bossStarted){bossStarted=true;if(boss.clip!=null){boss.Stop();boss.Play();}}
@@ -32,11 +36,19 @@ namespace MiniMyHeroes {
             float now=Time.unscaledTime;
             float min=key.Contains("Hit")||key=="hit"?.045f:key=="voice"||key=="voiceLow"?.045f:.07f;
             if(last.TryGetValue(key,out var t)&&now-t<min)return;last[key]=now;
+            string bank=key.EndsWith("Hit")?"hit":key=="Fire"||key=="Ice"||key=="Lightning"?"slash":key;
+            if(recordings.TryGetValue(bank,out var choices)&&choices.Length>0){
+                int lastIndex=previous.TryGetValue(bank,out var prev)?prev:-1;
+                int idx=choices.Length==1?0:Random.Range(0,choices.Length-(lastIndex>=0?1:0));
+                if(choices.Length>1&&lastIndex>=0&&idx>=lastIndex)idx++;
+                previous[bank]=idx;sfx.pitch=Random.Range(.94f,1.06f);sfx.PlayOneShot(choices[idx],SfxVolume*.72f);
+                if(bank==key)return;
+            }
             if(!clips.TryGetValue(key,out var clip)){clip=Build(key);clips[key]=clip;}
-            sfx.pitch=1; sfx.PlayOneShot(clip,SfxVolume*.66f);
+            sfx.pitch=1; sfx.PlayOneShot(clip,SfxVolume*(bank==key?.66f:.24f));
         }
         static AudioClip Build(string key){
-            bool voice=key=="voiceLow"||key=="voice",war=key=="warcry";
+            bool voice=key=="voiceLow"||key=="voice",war=key.StartsWith("warcry");
             bool metal=key=="hit"||key=="parry"||key=="heavy"||key=="hurt";
             bool ice=key.Contains("Ice"),fire=key.Contains("Fire"),electric=key.Contains("Lightning");
             bool boom=key=="slam"||key=="awaken"||key=="fury"||key=="charge"||key=="bossShot"||key=="defeat";
@@ -57,8 +69,9 @@ namespace MiniMyHeroes {
                 else if(foot)signal=low*.52f+Mathf.Sin(phase*.35f)*.22f;
                 else if(boom)signal=.65f*Mathf.Sin(phase)+low*.36f;
                 else if(chime)signal=.62f*Mathf.Sin(phase)+.18f*Mathf.Sin(phase*2.01f);
-                else if(metal||ice)signal=.34f*Mathf.Sin(phase)+.22f*Mathf.Sin(phase*2.71f)+noise*.29f;
-                else if(electric)signal=.32f*Mathf.Sign(Mathf.Sin(phase))+noise*.28f;
+                else if(metal)signal=.24f*Mathf.Sin(time*6.283185f*187)*Mathf.Exp(-time*31)+.19f*Mathf.Sin(time*6.283185f*1249)*Mathf.Exp(-time*45)+.46f*noise*Mathf.Exp(-time*18)+.31f*low;
+                else if(ice)signal=.18f*Mathf.Sin(phase*2.71f)+noise*.52f;
+                else if(electric)signal=.16f*Mathf.Sign(Mathf.Sin(phase))+noise*.46f;
                 else if(fire)signal=.68f*low+.12f*Mathf.Sin(phase);
                 else signal=.32f*noise+.34f*low+.15f*Mathf.Sin(phase);
                 data[i]=Mathf.Clamp(signal*env,-.85f,.85f);

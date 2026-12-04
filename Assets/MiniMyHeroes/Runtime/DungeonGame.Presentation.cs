@@ -7,6 +7,14 @@ namespace MiniMyHeroes {
         float cinematicDuration,voiceAt,cinematicBurst,runTime,totalDamage;
         int kills,spoken;
         bool transformed;
+        string cinematicLine="";
+        int lastIntro=-1,lastTheft=-1,lastTaunt=-1;
+        float nextTaunt;
+        static readonly string[] IntroLines={"Seu fim ecoará nestas pedras.","O santuário será seu túmulo.","Outro mortal diante do abismo.","Até sua coragem será esquecida."};
+        static readonly string[] TheftLines={"Você acha que é digno?","Esse poder nunca lhe pertenceu.","Observe a verdadeira força do cristal!"};
+        static readonly string[] Taunts={"Defenda-se!","Ajoelhe-se!","Não pode fugir para sempre.","Conheça a ruína!","Ainda resiste?"};
+        static string Pick(string[] bank,ref int last){int k=Random.Range(0,bank.Length-1);if(k>=last&&last>=0)k++;last=k;return bank[k];}
+        public void BossTaunt(int type){if(boss==null||Time.time<nextTaunt)return;nextTaunt=Time.time+6;Say(boss.transform,Pick(Taunts,ref lastTaunt),1.5f,true);}
         ElementalCrystal transferCrystal;
         AwakeningVfx awakeningVfx;
         Transform speaker;
@@ -19,12 +27,13 @@ namespace MiniMyHeroes {
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
         void ResetPresentation(){phase.Reset();selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
-        public void Say(Transform who,string text,float duration,bool low){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(low?"voiceLow":"warcry");}
+        public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt);
             if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt);
         }
         void StartCinematic(State state,float duration) {
+            cinematicLine=state==State.BossIntro?Pick(IntroLines,ref lastIntro):state==State.Awakening?Pick(TheftLines,ref lastTheft):"Aparentemente eu sou!";
             Current=state;cinematicDuration=duration;BossIntroRemaining=duration;voiceAt=0;spoken=0;cinematicBurst=0;transformed=false; speechTime=0;
             ClearCombatEffects();Player.CancelCombo();if(boss!=null)boss.CancelPattern();
             Sound(state==State.BossIntro?"charge":"crystal");
@@ -40,7 +49,7 @@ namespace MiniMyHeroes {
             if(phase.Stage==1&&selectedElement!=Element.None)awakeningVfx=AwakeningVfx.Create(effects,boss.transform,selectedElement);
             return true;
         }
-        string CinematicLine=>Current==State.BossIntro?"Seu fim ecoará nestas pedras.":Current==State.Awakening?"Você acha que é digno?":"Aparentemente eu sou!";
+        string CinematicLine=>cinematicLine;
         void TickCinematic(float dt) {
             BossIntroRemaining=Mathf.Max(0,BossIntroRemaining-dt);
             float elapsed=CinematicDuration-BossIntroRemaining;
@@ -65,7 +74,7 @@ namespace MiniMyHeroes {
                 }
                 cinematicBurst-=dt;
                 if(cinematicBurst<=0&&boss!=null&&elapsed<3.65f) {
-                    cinematicBurst=.13f;
+                    cinematicBurst=.42f;
                     Vector2 at=boss.transform.position;
                     ElementalVfx.Impact(effects,at,StolenElement,true);
                     DungeonVisuals.Burst(effects,at,ElementalVfx.Tint(StolenElement),3.1f,.38f,true);
@@ -85,10 +94,11 @@ namespace MiniMyHeroes {
             if(Player.Health<old&&Player.Health>0&&element!=Element.None){Player.EnemyElement(element);ElementalVfx.Impact(effects,Player.transform.position,element,false);}
         }
         public void BossImpact(Vector2 pos,float radius) {
-            Sound("slam");Pulse(pos,new Color(1,.46f,.22f,.8f),radius*2);
+            Sound("slam");DungeonVisuals.Burst(effects,pos,StolenElement==Element.None?new Color(1,.46f,.22f,.8f):ElementalVfx.Tint(StolenElement),radius*2,.85f,true);
             if(StolenElement!=Element.None)ElementalVfx.Impact(effects,pos,StolenElement,true);
         }
         public void BossTrail(Vector2 pos,Vector2 direction) {
+            DungeonVisuals.Burst(effects,pos,StolenElement==Element.None?new Color(.94f,.35f,.32f,.52f):ElementalVfx.Tint(StolenElement),1.65f,.55f,false);
             if(StolenElement!=Element.None)ElementalVfx.Trail(effects,pos,direction,StolenElement,.85f,true);
         }
         void DrawCinematic() {
@@ -111,9 +121,10 @@ namespace MiniMyHeroes {
             Vector3 v=cam.WorldToScreenPoint(speaker.position+cam.transform.up*1.35f);
             float scale=Mathf.Min(Screen.width/960f,Screen.height/540f);
             float x=(v.x-(Screen.width-960*scale)*.5f)/scale,y=(Screen.height-v.y-(Screen.height-540*scale)*.5f)/scale;
+            float width=Mathf.Clamp(speech.Length*8+28,144,330);
             var style=new GUIStyle(small){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
-            DungeonHud.Fill(new Rect(x-72,y-23,144,25),new Color(.045f,.025f,.035f,.85f));
-            GUI.Label(new Rect(x-72,y-23,144,25),speech,style);
+            DungeonHud.Fill(new Rect(x-width*.5f,y-23,width,25),new Color(.045f,.025f,.035f,.85f));
+            GUI.Label(new Rect(x-width*.5f,y-23,width,25),speech,style);
         }
         void DrawAudioControls(){
             if(audio==null)return;

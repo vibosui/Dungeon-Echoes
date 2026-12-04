@@ -95,7 +95,7 @@ namespace MiniMyHeroes {
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
             audio=gameObject.AddComponent<EchoAudio>();
-            Restart(); ShowMenu();
+            Restart(); ShowMenu(); StartCoroutine(EnemyArt.PrewarmGuardian(Element.None));
         }
         void Restart() {
             if(arena!=null) {
@@ -277,7 +277,7 @@ namespace MiniMyHeroes {
         }
         void Choose(Element e) {
             if(Current!=State.Choice)return;
-            Player.Element=e; Sound("crystal");
+            Player.Element=e; Sound("crystal"); StartCoroutine(EnemyArt.PrewarmGuardian(e));
             if(choiceModel!=null){choiceModel.SetActive(false);Destroy(choiceModel);choiceModel=null;}
             previews.Clear();
             if(companion!=null)Destroy(companion.gameObject);
@@ -506,7 +506,7 @@ namespace MiniMyHeroes {
             e.Impact((pos-origin).normalized);
             float applied=e.Hurt(dmg);
             if(applied<=0)return;
-            Player.Leech(applied); Player.GainImpact(applied); totalDamage+=applied; Sound(element==Element.None?"hit":element.ToString()+"Hit");
+            Player.Leech(applied); if(!combo)Player.GainImpact(applied); totalDamage+=applied; Sound(element==Element.None?"hit":element.ToString()+"Hit");
             if(applied>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element),combo,element);
             if(element!=Element.None) {
                 if(e.Alive)e.ApplyElement(element);
@@ -525,7 +525,7 @@ namespace MiniMyHeroes {
                 }
             }if(best!=null) {
                 Vector2 from=source.transform.position,to=best.transform.position;
-                float chained=best.Hurt(dmg*settings.lightningFraction); Player.Leech(chained); Player.GainImpact(chained); totalDamage+=chained;
+                float chained=best.Hurt(dmg*settings.lightningFraction); Player.Leech(chained); totalDamage+=chained;
                 ElementalVfx.Bolt(effects,from,to,.20f,true);
                 ElementalVfx.Impact(effects,to,Element.Lightning,false);
             }

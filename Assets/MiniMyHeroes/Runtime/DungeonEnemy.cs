@@ -26,12 +26,13 @@ namespace MiniMyHeroes {
         float specialTime,specialTotal;
         Vector2 specialFrom,specialTarget;
         bool dashHit;
+        float trailAt;
         public void CancelPattern(){windup=leapTime=specialTime=0;airborne=false;specialAttack=0;attackTimer=.9f;if(warning!=null){Destroy(warning);warning=null;}}
         public void CinematicPose(float time,bool awakened,bool beckon){
             int pose=beckon?Mathf.Clamp(Mathf.FloorToInt(time*5)%4,0,3):0;
             visual.sprite=EnemyArt.Guardian(false,0,pose,awakened?game.StolenElement:Element.None);
             DungeonVisuals.Pose(visual,game.ActorRotation,.95f+Mathf.Sin(time*8)*.04f);
-            visual.transform.localScale=Vector3.one*(2.2f*(1+.025f*Mathf.Sin(time*12)));
+            visual.transform.localScale=Vector3.one*(2.65f*(1+.025f*Mathf.Sin(time*12)));
         }
         float leapTime,leapTotal,animationClock;
         Vector2 leapFrom,leapTarget;
@@ -58,14 +59,14 @@ namespace MiniMyHeroes {
             MaxHealth*=g.EnemyHealthFactor;
             Health=MaxHealth;
             Color c=Color.white;
-            float size=kind==EnemyKind.Boss?2.2f:.95f;
+            float size=kind==EnemyKind.Boss?2.65f:.95f;
             visual=DungeonVisuals.Actor(transform,EnemyArt.Frame(kind,false,0),c,size,size*.43f,game.ActorRotation);
             attackTimer=Random.Range(.5f,1.1f);
         }
         public void Tick(float dt) {
             if(!Alive)return;
             DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.95f:.41f);
-            if(Kind==EnemyKind.Boss)visual.transform.localScale=Vector3.one*2.2f;
+            if(Kind==EnemyKind.Boss)visual.transform.localScale=Vector3.one*2.65f;
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
                 burnTime-=applied;
@@ -96,7 +97,7 @@ namespace MiniMyHeroes {
             animationClock+=dt;
             bool moving=motion.sqrMagnitude>.04f;
             attackPose=Mathf.Max(0,attackPose-dt);
-            visual.sprite=windup>0?EnemyArt.Attack(Kind,0):attackPose>0?EnemyArt.Attack(Kind,1):EnemyArt.Frame(Kind,moving,Mathf.FloorToInt(animationClock*(moving?8:3)));
+            if(Kind!=EnemyKind.Boss)visual.sprite=windup>0?EnemyArt.Attack(Kind,0):attackPose>0?EnemyArt.Attack(Kind,1):EnemyArt.Frame(Kind,moving,Mathf.FloorToInt(animationClock*(moving?8:3)));
             if(Kind==EnemyKind.Boss)visual.sprite=EnemyArt.Guardian(moving,Mathf.FloorToInt(animationClock*(moving?10:4)),windup>0?0:attackPose>0?Mathf.Clamp(Mathf.FloorToInt((.20f-attackPose)*20),0,3):-1,game.StolenElement);
             visual.transform.rotation=game.ActorRotation*Quaternion.Euler(0,0,windup>0?-8*(visual.flipX?-1:1):attackPose>0?8*(visual.flipX?-1:1):Mathf.Sin(animationClock*10)*2);
             float step=Mathf.Min(dt,stagger);
@@ -183,7 +184,7 @@ namespace MiniMyHeroes {
         void BeginSpecial(int type,Vector2 dir) {
             specialAttack=type; specialFrom=transform.position;
             specialTarget=type==1?game.ClampPosition(specialFrom+dir*6.7f,Radius):specialFrom;
-            specialTotal=type==1?.85f:.92f;specialTime=specialTotal;dashHit=false;
+            specialTotal=type==1?1.10f:1.18f;specialTime=specialTotal;dashHit=false;
             warning=new GameObject("Guardian attack telegraph");warning.transform.SetParent(transform.parent,false);
             if(type==1) {
                 Vector2 d=specialTarget-specialFrom;
@@ -194,6 +195,7 @@ namespace MiniMyHeroes {
                 PrototypeArt.Shape("Slam edge",warning.transform,specialFrom,Vector2.one*6.2f,EnemyArt.Outline,new Color(1,.32f,.25f,.9f),41);
             }
             game.Sound("charge");
+            game.BossTaunt(type);
         }
         void TickSpecial(float dt) {
             specialTime=Mathf.Max(0,specialTime-dt);
@@ -206,7 +208,7 @@ namespace MiniMyHeroes {
                 Vector2 seg=next-prev,target=game.Player.transform.position;
                 float u=Mathf.Clamp01(Vector2.Dot(target-prev,seg)/Mathf.Max(.0001f,seg.sqrMagnitude));
                 if(!dashHit&&Vector2.Distance(prev+seg*u,target)<1.10f){dashHit=true;game.BossHit(20);}
-                game.BossTrail(next,seg.normalized);
+                trailAt-=dt;if(trailAt<=0){trailAt=.09f;game.BossTrail(next,seg.normalized);}
             }
             if(specialTime>0)return;
             if(specialAttack==2) {

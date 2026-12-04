@@ -147,3 +147,10 @@ Colocar em `Assets/MiniMyHeroes/Art/Resources/Music/`. Os nomes sem extensão s�
 Testar compilação, os três elementos no chefe, transições de 50/25% inclusive por dano periódico, dash/área, recurso e recargas, UI, diálogos, sons, músicas, vitória/derrota, restart, build. Refatoração total e novas classes ficam para v0.8. O runtime Unity e a qualidade audiovisual não foram verificados remotamente.
 
 Importação opcional automatizada (PowerShell, na raiz): `powershell -ExecutionPolicy Bypass -File .\Tools\Import-Music.ps1`. O script verifica o formato do arquivo e não sobrescreve arquivos existentes. Se o site recusar o acesso, use os links acima. A transformação inclui deslocamento visual do cristal e partículas ascendentes, com câmera focada no guerreiro durante a recuperação.
+
+## v0.7.1 — ajuste de combate e desempenho
+
+- Ímpeto: 3,5/s; ataques básicos geram 16% do dano efetivo, máximo 4 a cada 0,24 s; combo e cadeia não devolvem recurso. Dano recebido gera 12%, máximo 4. Custos preservados.
+- Malak: rasterização por primitivas com cache de sprites de 256 px, sem arrays por pixel; pré-aquecimento em frames separados para a forma base no menu e para o elemento escolhido após a seleção. Redesign carmesim, espada maior, placas e detalhes distintos por elemento. Estátua refinada e filtro bilinear. Sem alteração no guerreiro.
+- Efeitos de dash e slam persistem mais; emissão de rastro limitada; pulsos de transformação menos frequentes. Banco de provocações sorteadas sem repetir imediatamente. Falas originais mantidas no banco, recuperação fixa.
+- Áudio: bancos opcionais de gravações em Resources/Sfx, variação de amostra e pitch, sons sintéticos de fallback menos tonais. Importação dos arquivos reais ainda necessária; consulte SFX.md. Perfil de desempenho e qualidade visual precisam de teste local.
