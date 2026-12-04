@@ -10,7 +10,7 @@ namespace MiniMyHeroes {
             private set;
         }
         public enum State {
-            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu, Awakening, Reclaim
+            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu, Awakening, Reclaim, Loading
         }
         public State Current {
             get;
@@ -54,7 +54,10 @@ namespace MiniMyHeroes {
         public float EnemySpeedFactor=>Difficulty==2?1.22f:Difficulty==1?1.10f:1f;
         public float ProjectileSpeedFactor=>Difficulty==2?1.32f:Difficulty==1?1.15f:1f;
         public float EnemyIntervalFactor=>Difficulty==2?.68f:Difficulty==1?.83f:1f;
-        void StartDifficulty(int index) { Difficulty=Mathf.Clamp(index,0,2);Restart(); }
+        bool elementalArtReady;
+        float artWarmProgress;
+        bool ReadyToPlay=>elementalArtReady&&previews.Count==3;
+        void StartDifficulty(int index) { if(!ReadyToPlay)return; Difficulty=Mathf.Clamp(index,0,2);Restart(); }
         void ShowMenu() { Current=State.Menu; }
         float IntroWeight {
             get {
@@ -98,6 +101,9 @@ namespace MiniMyHeroes {
             Restart(); ShowMenu(); StartCoroutine(PrewarmElementalArt());
         }
         void Restart() {
+            // Menu previews are already built: retain their FBX instances when starting the first run.
+            bool keepPreviews=Current==State.Menu&&choiceModel!=null&&previews.Count==3;
+            if(keepPreviews)choiceModel.transform.SetParent(transform,false);
             if(arena!=null) {
                 arena.gameObject.SetActive(false);
                 Destroy(arena.gameObject);
@@ -114,7 +120,7 @@ namespace MiniMyHeroes {
             feedback.Clear();
             breakRemaining=-1; swingCount=0; basicStage=0; specialStage=0; lastBasic=-100f; exitOpen=false;
             arena=null;
-            choiceModel=null; companion=null; previews.Clear();
+            if(!keepPreviews){choiceModel=null;previews.Clear();} companion=null;
             ShrineUsed=false; BossIntroRemaining=0; boss=null;
             ResetPresentation();
             actors=Root("Actors");
@@ -125,13 +131,15 @@ namespace MiniMyHeroes {
             Player.Init(this);
             Phase=1;
             Wave=1;
-            Current=State.Combat;
+            Current=State.Loading;
             BuildArena();
             cameraFocus=Center; cameraVelocity=Vector2.zero; TransitionRemaining=1.4f;
             PositionCamera();
             Player.ResetPosition(new Vector2(0,-2.5f));
             SpawnWave(settings.firstWaveMelee,settings.firstWaveShooters);
-            BeginCrystalPreparation();
+            if(keepPreviews)choiceModel.transform.SetParent(arena,false);
+            else BeginCrystalPreparation();
+            if(ReadyToPlay)Current=State.Combat;
         }
         Transform Root(string name) {
             var g=new GameObject(name);
@@ -150,6 +158,7 @@ namespace MiniMyHeroes {
             feedback.Tick(Time.deltaTime);
             TransitionRemaining=Mathf.Max(0,TransitionRemaining-Time.deltaTime);
             if(layout!=null&&Player!=null)layout.Tick(Time.deltaTime,Player.transform.position,Room,settings);
+            if(Current==State.Loading){if(ReadyToPlay)Current=State.Combat;return;}
             if(Current==State.Menu) {
                 int c=GameInput.Choice;if(c>=1&&c<=3)StartDifficulty(c-1);
                 return;
@@ -549,14 +558,32 @@ namespace MiniMyHeroes {
         }
         System.Collections.IEnumerator PrewarmElementalArt() {
             yield return null;
+            // All main-thread texture generation runs behind the menu/loading gate, never during combat.
+            int warmed=0;
+            const int total=16*4+16+14*2;
+            for(int i=0;i<4;i++){
+                EnemyArt.Hero(false,i);artWarmProgress=++warmed/(float)total;yield return null;
+            }
+            for(int i=0;i<8;i++){
+                EnemyArt.Hero(true,i);artWarmProgress=++warmed/(float)total;yield return null;
+            }
+            for(int i=0;i<4;i++){
+                EnemyArt.Hero(false,0,i);artWarmProgress=++warmed/(float)total;yield return null;
+            }
+            foreach(var kind in new[]{EnemyKind.Melee,EnemyKind.Shooter}){
+                for(int i=0;i<4;i++){EnemyArt.Frame(kind,false,i);artWarmProgress=++warmed/(float)total;yield return null;}
+                for(int i=0;i<8;i++){EnemyArt.Frame(kind,true,i);artWarmProgress=++warmed/(float)total;yield return null;}
+                for(int i=0;i<2;i++){EnemyArt.Attack(kind,i);artWarmProgress=++warmed/(float)total;yield return null;}
+            }
             for(int i=0;i<=3;i++){
                 var e=(Element)i;
                 for(int k=0;k<4;k++)ElementalVfx.ParticleArt(e,k);
                 ElementalVfx.EnergyArt(e);
-                yield return new WaitForSecondsRealtime(.12f);
+                yield return null;
                 var job=EnemyArt.PrewarmGuardian(e);
-                while(job.MoveNext())yield return new WaitForSecondsRealtime(.12f);
+                while(job.MoveNext()){artWarmProgress=++warmed/(float)total;yield return null;}
             }
+            artWarmProgress=1;elementalArtReady=true;
         }
         void BeginCrystalPreparation() {
             choiceModel=new GameObject("Prepared elemental previews");
@@ -565,9 +592,9 @@ namespace MiniMyHeroes {
         }
         System.Collections.IEnumerator PrepareCrystalPreviews(GameObject owner) {
             yield return null;
-            while(owner!=null&&owner==choiceModel&&Current!=State.Choice&&previews.Count<3){
+            while(owner!=null&&owner==choiceModel&&(Current==State.Menu||Current==State.Loading)&&previews.Count<3){
                 AddCrystalPreview(false);
-                yield return new WaitForSecondsRealtime(.18f);
+                yield return null;
             }
         }
         void AddCrystalPreview(bool visible) {
@@ -615,7 +642,8 @@ namespace MiniMyHeroes {
             var large=new GUIStyle(center){fontSize=43};
             large.normal.textColor=new Color(1,.83f,.54f);
             GUI.Label(new Rect(0,35,960,65),"DUNGEON ECHOES",large);
-            GUI.Label(new Rect(0,110,960,42),"ESCOLHA SUA DIFICULDADE",center);
+            GUI.Label(new Rect(0,110,960,42),ReadyToPlay?"ESCOLHA SUA DIFICULDADE":"PREPARANDO O SANTUÁRIO...",center);
+            bool wasEnabled=GUI.enabled;GUI.enabled=wasEnabled&&ReadyToPlay;
             string[] names={"1  ·  NORMAL","2  ·  DIFÍCIL","3  ·  PESADELO"};
             string[] descriptions={"Uma jornada equilibrada","Inimigos implacáveis","Apenas para os dignos"};
             Color[] accents={new Color(.40f,.75f,.65f),new Color(.92f,.65f,.32f),new Color(.92f,.29f,.43f)};
@@ -627,8 +655,16 @@ namespace MiniMyHeroes {
                 GUI.Label(new Rect(x,195,250,45),names[i],heading);
                 if(GUI.Button(new Rect(x+14,248,222,104),descriptions[i],button))StartDifficulty(i);
             }
-            GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
+            GUI.enabled=wasEnabled;
+            if(!ReadyToPlay)DrawWarmProgress(407);
+            else GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
             GUI.Label(new Rect(0,472,960,25),"v0.7  —  Echoes of the Abyss",center);
+        }
+        void DrawWarmProgress(float y){
+            float progress=.90f*artWarmProgress+.10f*Mathf.Clamp01(previews.Count/3f);
+            DungeonHud.Fill(new Rect(310,y,340,7),new Color(.13f,.16f,.21f));
+            DungeonHud.Fill(new Rect(310,y,340*Mathf.Clamp01(progress),7),new Color(.78f,.60f,.32f));
+            GUI.Label(new Rect(0,y+10,960,28),"Preparando recursos  ·  "+Mathf.RoundToInt(progress*100)+"%",center);
         }
         void DrawBossIntro() { DrawCinematic(); }
         void OnGUI() {
@@ -640,6 +676,7 @@ namespace MiniMyHeroes {
             if(Current==State.Menu) {
                 DrawMenu();DrawAudioControls();GUI.matrix=old;return;
             }
+            if(Current==State.Loading){DungeonHud.Fill(new Rect(0,0,960,540),new Color(.025f,.035f,.06f,.98f));GUI.Label(new Rect(0,205,960,42),"PREPARANDO O SANTUÁRIO...",center);DrawWarmProgress(275);GUI.matrix=old;return;}
             if(Current==State.Combat)feedback.Draw(cam,scale,settings.showEnemyHealth,enemies);
             if(IsCinematic) {
                 DrawBossIntro();GUI.matrix=old;return;
