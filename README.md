@@ -1,6 +1,6 @@
 # Dungeon Echoes
 
-**Versão 0.7 — Echoes of the Abyss (em validação)**
+**Versão 1.0 — Echoes of the Sanctuary (candidata à entrega)**
 
 Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Opção 1 — jogo no Unity). Dungeon Echoes é um RPG de ação para computador, inspirado em My Heroes, com elementos de dungeon crawler, bullet hell e roguelite. O cenário adota uma perspectiva 2.5D inspirada em Hades.
 
@@ -184,3 +184,7 @@ Correção de compilação v0.8: referência ao campo `s` de DungeonEnemy, busca
 ## v0.8.1 — refinamento das habilidades elementais
 
 Arte dedicada (128 px, filtragem bilinear, pré-carregamento no menu) para selos, lava, erupções, gelo facetado e raios ramificados. Fogo: três áreas com raio 1,85, fissuras e colunas animadas. Gelo: preserva as cinco faixas e dano único, com fileiras de cristais grandes emergindo do chão e resíduo de 1,65 s. Raio: três descargas com área central de raio 1,65 e duas faixas de perigo cruzadas, aviso padrão 0,85 s e resíduo de 0,70 s; continua liberando seis projéteis. Áreas visíveis correspondem à lógica de dano, sem dano extra no resíduo do gelo/raio. Ajustes de raio e largura no DungeonSettings. Valores antigos serializados de bossLightningWarning podem requerer ajuste no Inspector. Sem alterações em cura, skins ou habilidades do guerreiro. Validar visual, esquiva e performance no Unity.
+
+## v1.0 — Echoes of the Sanctuary
+
+Créditos rolantes após vitória (6 s para visualizar o resultado, com opção de pular/rever), cronologia de v0.1 a v1.0, desenvolvimento e direção criativa: Vinícius Bocca; ajudante especial: o grande Cairn. Trilha de exploração durante os créditos, com fontes e licenças. Tela e ícones exclusivos dos dois aprimoramentos, rastro mais amplo no Corte Amplo e nova arte da Lâmina de Energia. Nenhuma alteração no alcance, dano, cadência ou hitbox dos aprimoramentos. O vídeo final será gravado pelo desenvolvedor; os registros anteriores continuam na pasta Records. A entrega é candidata até a validação local da compilação, gameplay e build. Não é necessário regenerar a cena.

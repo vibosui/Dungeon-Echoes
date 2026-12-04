@@ -19,7 +19,7 @@ namespace MiniMyHeroes {
             Rect r=new Rect(x,458,64,64);
             GUI.DrawTexture(r,HudArt.Frame.texture);
             Color old=GUI.color;GUI.color=available?color:new Color(.48f,.49f,.53f);
-            GUI.DrawTexture(new Rect(x+9,467,46,46),HudArt.Icon(icon).texture);GUI.color=old;
+            GUI.DrawTexture(new Rect(x+9,467,46,46),(icon==4?UpgradeArt.Emblem(AttackUpgrade.Wide):icon==5?UpgradeArt.Emblem(AttackUpgrade.Energy):HudArt.Icon(icon)).texture);GUI.color=old;
             if(remaining>0) {
                 float portion=Mathf.Clamp01(remaining/Mathf.Max(.01f,total));
                 Fill(new Rect(x+5,463,54,54*portion),new Color(.015f,.018f,.028f,.73f));
@@ -43,7 +43,7 @@ namespace MiniMyHeroes {
             Vital(20,68,210,(float)p.XP/p.XPGoal,new Color(.48f,.38f,.75f),"NÍVEL "+p.Level);
             Text(new Rect(742,8,212,21),"SALA "+g.Room+"  ·  "+g.EnemyCount+" inimigos",center,muted);
             Text(new Rect(742,29,212,21),p.Element==Element.None?(g.StolenElement!=Element.None?"Cristal roubado":"Sem cristal"):p.Element==Element.Fire?"Cristal de fogo":p.Element==Element.Ice?"Cristal de gelo":"Cristal de raio",center,gold);
-            Skill(370,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.77f,.88f,1),0,true);
+            Skill(370,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.77f,.88f,1),p.Upgrade==AttackUpgrade.Wide?4:p.Upgrade==AttackUpgrade.Energy?5:0,true);
             Skill(448,"Q","FÚRIA",p.FuryReady,s.furyMinimumCooldown,new Color(1,.38f,.42f),1,p.Resource.CanSpend(s.furyCost)&&p.FuryRemaining<=0);
             Skill(526,"E","COMBO",p.ComboReady,s.comboMinimumCooldown,gold,2,p.Resource.CanSpend(s.comboCost));
             if(p.FuryRemaining>0)Bar(new Rect(448,437,64,4),p.FuryRemaining/s.furyDuration,new Color(1,.25f,.38f));

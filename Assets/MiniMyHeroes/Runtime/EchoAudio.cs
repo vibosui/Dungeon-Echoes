@@ -41,11 +41,11 @@ namespace MiniMyHeroes {
             if(recordings["warcryFury"].Length==0||recordings["warcryCombo"].Length==0)Debug.LogWarning("War cries missing: run Tools/Import-Voices.ps1 and restart Play. Synthesized fallback active.");
             foreach(string key in new[]{"hit","slash","heavy","parry","hurt","warcryFury","warcryCombo","voice","voiceLow","awaken","slam","FireHit","IceHit","LightningHit","bossShot","charge","impactWeight","impactHeavy"})clips[key]=Build(key);
         }
-        public void Mix(bool menu,bool battle,bool cinematic,bool end,float dt){
+        public void Mix(bool menu,bool battle,bool cinematic,bool end,float dt,bool credits=false){
             if(battle&&!bossStarted){bossStarted=true;if(boss.clip!=null){boss.Stop();boss.Play();}}
             float v=MusicVolume*(Time.unscaledTime<voiceUntil?.76f:1f);
-            float c=end?.05f:battle?.07f:cinematic?.20f:menu?.34f:.60f;
-            float m=end?0:battle?0:cinematic?.025f:menu?.12f:.30f;
+            float c=credits?.10f:end?.05f:battle?.07f:cinematic?.20f:menu?.34f:.60f;
+            float m=credits?.38f:end?0:battle?0:cinematic?.025f:menu?.12f:.30f;
             float b=battle&&!cinematic?.64f:0;
             cave.volume=Mathf.MoveTowards(cave.volume,c*v,dt*.65f);
             music.volume=Mathf.MoveTowards(music.volume,m*v,dt*.65f);

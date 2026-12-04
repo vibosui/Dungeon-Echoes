@@ -36,11 +36,11 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){phase.Reset();impactUntil=impactStrength=nextImpactShake=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
+        void ResetPresentation(){ResetCredits();phase.Reset();impactUntil=impactStrength=nextImpactShake=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
-            speechTime=Mathf.Max(0,speechTime-dt);
-            if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt);
+            speechTime=Mathf.Max(0,speechTime-dt); TickCredits(Time.unscaledDeltaTime);
+            if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt,creditsActive);
         }
         public void BossHit(float amount)=>BossHit(amount,StolenElement);
         public void BossHit(float amount,Element element) {
@@ -94,6 +94,7 @@ namespace MiniMyHeroes {
             audio.SfxVolume=GUI.HorizontalSlider(new Rect(265,503,110,14),audio.SfxVolume,0,1);
         }
         void DrawEndgame(){
+            if(creditsActive){DrawRollingCredits();return;}
             bool won=Current==State.Won;
             DungeonHud.Fill(new Rect(0,0,960,540),new Color(.025f,.019f,.035f,.95f));
             var headline=new GUIStyle(center){fontSize=38};headline.normal.textColor=won?new Color(1,.83f,.48f):new Color(.95f,.38f,.42f);
@@ -102,9 +103,10 @@ namespace MiniMyHeroes {
             GUI.Label(new Rect(0,195,960,30),"Dano total: "+totalDamage.ToString("0")+"   |   Cristal: "+(selectedElement==Element.None?Player.Element:selectedElement),center);
             if(GUI.Button(new Rect(275,265,195,54),"Nova jornada",button))Restart();
             if(GUI.Button(new Rect(490,265,195,54),"Menu",button))ShowMenu();
+            if(won&&GUI.Button(new Rect(355,323,250,35),creditsPlayed?"Rever créditos":"Ver créditos",button))StartCredits();
             var credits=new GUIStyle(small){alignment=TextAnchor.MiddleCenter};
-            GUI.Label(new Rect(0,346,960,35),"DUNGEON ECHOES  ·  Projeto acadêmico",center);
-            GUI.Label(new Rect(0,384,960,84),"Unity & Blender\nMúsica: Paul Wortmann · Vehicle · Emma_MA (CC0)\nVozes: Welvyn Z Porter (CC0) · VoiceBosch (CC BY-SA 4.0)\nModelos elementais personalizados · Arte e efeitos procedurais",credits);
+            GUI.Label(new Rect(0,363,960,35),"DUNGEON ECHOES  ·  Projeto acadêmico",center);
+            GUI.Label(new Rect(0,398,960,84),"Unity & Blender\nMúsica: Paul Wortmann · Vehicle · Emma_MA (CC0)\nVozes: Welvyn Z Porter (CC0) · VoiceBosch (CC BY-SA 4.0)\nModelos elementais personalizados · Arte e efeitos procedurais",credits);
         }
     }
 }

@@ -39,7 +39,7 @@ namespace MiniMyHeroes {
             GUI.enabled=wasEnabled;
             if(!ReadyToPlay)DrawWarmProgress(407);
             else GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
-            GUI.Label(new Rect(0,472,960,25),"v0.8.1  —  The Guardian Ascendant",center);
+            GUI.Label(new Rect(0,472,960,25),"v1.0  —  Echoes of the Sanctuary",center);
         }
         void DrawWarmProgress(float y){
             float progress=.90f*artWarmProgress+.10f*Mathf.Clamp01(previews.Count/3f);
@@ -73,13 +73,7 @@ namespace MiniMyHeroes {
                 else if(GUI.Button(new Rect(375,289,210,91),"2 - GELO\nLentidão",button))Choose(Element.Ice);
                 else if(GUI.Button(new Rect(605,289,210,91),"3 - RAIO\nDano em cadeia",button))Choose(Element.Lightning);
             }
-            if(Current==State.UpgradeChoice) {
-                GUI.Box(new Rect(155,142,650,258),"");
-                GUI.Label(new Rect(165,153,630,40),"NÍVEL 2 — APRIMORE SEUS GOLPES",center);
-                GUI.Label(new Rect(180,197,600,25),"Aprimora o ataque básico e o combo. Seu elemento continua ativo.",small);
-                if(GUI.Button(new Rect(180,235,285,130),"1 - CORTE AMPLO\n+"+settings.wideBonusAngle.ToString("0")+"° de abertura\nDestrói projéteis",button))ChooseUpgrade(AttackUpgrade.Wide);
-                else if(GUI.Button(new Rect(495,235,285,130),"2 - LÂMINA DE ENERGIA\nPerfura inimigos à distância\nAlcance base: "+settings.energyRange.ToString("0.#"),button))ChooseUpgrade(AttackUpgrade.Energy);
-            }
+            if(Current==State.UpgradeChoice)DrawUpgradeChoice();
             if(Current==State.Won||Current==State.Lost)DrawEndgame();
             GUI.matrix=old;
         }
