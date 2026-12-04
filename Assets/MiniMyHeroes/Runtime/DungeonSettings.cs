@@ -29,6 +29,9 @@ namespace MiniMyHeroes {
         [Min(.1f)] public float furyDuration=6f, furyCooldown=20f;
         [Range(0,1)] public float furyLifesteal=.25f;
         [Min(0)] public float levelHealthBonus=20f;
+        [Header("Secondary resource / Impeto")]
+        [Range(0,100)] public float furyCost=35, comboCost=45;
+        [Min(.1f)] public float furyMinimumCooldown=2, comboMinimumCooldown=1.5f;
         [Header("Encounter scaling")]
         [Range(0,.5f)] public float roomHealthStep=.16f;
         [Range(.1f,1f)] public float energyBalanceFactor=.80f;

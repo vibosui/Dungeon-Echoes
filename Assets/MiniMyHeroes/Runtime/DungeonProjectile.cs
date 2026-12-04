@@ -5,13 +5,15 @@ namespace MiniMyHeroes {
         Vector2 velocity;
         float damage,life=7,radius;
         public float Radius=>radius;
+        bool fromBoss;
+        Element imbued;
         public void Init(DungeonGame g,Vector2 direction,float speed,float dmg,bool boss) {
-            game=g;
+            game=g; fromBoss=boss; imbued=boss?g.StolenElement:Element.None;
             velocity=direction.normalized*speed;
             damage=dmg;
             radius=boss ? .17f:.12f;
             Color tint=boss?new Color(1,.29f,.48f):new Color(1,.77f,.31f);
-            if(boss)DungeonVisuals.Bullet(transform,velocity.normalized,radius,tint);
+            if(boss)DungeonVisuals.Bullet(transform,velocity.normalized,radius,imbued==Element.None?tint:ElementalVfx.Tint(imbued));
             else {
                 var arrow=new GameObject("Fletched arrow");
                 arrow.transform.SetParent(transform,false);
@@ -29,7 +31,7 @@ namespace MiniMyHeroes {
             Vector2 segment=pos-old;
             float t=segment.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(target-old,segment)/segment.sqrMagnitude):0;
             if(Vector2.Distance(old+segment*t,target)<radius+.28f) {
-                game.Player.Hurt(damage);
+                if(fromBoss)game.BossHit(damage,imbued);else game.Player.Hurt(damage);
                 return false;
             }
             if(wall)DungeonVisuals.Burst(transform.parent,pos,new Color(1,.65f,.45f,.65f),.32f,.13f,false);

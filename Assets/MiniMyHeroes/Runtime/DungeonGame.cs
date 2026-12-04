@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 namespace MiniMyHeroes {
-    public sealed class DungeonGame : MonoBehaviour {
+    public sealed partial class DungeonGame : MonoBehaviour {
         public DungeonSettings settings;
         [Tooltip("Optional FBX exported from the included Blender script")]
         public GameObject artifactModel;
@@ -10,7 +10,7 @@ namespace MiniMyHeroes {
             private set;
         }
         public enum State {
-            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu
+            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu, Awakening, Reclaim
         }
         public State Current {
             get;
@@ -58,8 +58,8 @@ namespace MiniMyHeroes {
         void ShowMenu() { Current=State.Menu; }
         float IntroWeight {
             get {
-                if(Current!=State.BossIntro)return 0;
-                float total=Mathf.Max(.5f,settings.bossIntroDuration);
+                if(!IsCinematic)return 0;
+                float total=CinematicDuration;
                 float passed=total-BossIntroRemaining;
                 return Mathf.SmoothStep(0,1,Mathf.Clamp01(Mathf.Min(passed,BossIntroRemaining)/.65f));
             }
@@ -94,6 +94,7 @@ namespace MiniMyHeroes {
             cam.orthographic=true;
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
+            audio=gameObject.AddComponent<EchoAudio>();
             Restart(); ShowMenu();
         }
         void Restart() {
@@ -115,6 +116,7 @@ namespace MiniMyHeroes {
             arena=null;
             choiceModel=null; companion=null; previews.Clear();
             ShrineUsed=false; BossIntroRemaining=0; boss=null;
+            ResetPresentation();
             actors=Root("Actors");
             effects=Root("Effects");
             var p=new GameObject("Warrior");
@@ -143,6 +145,7 @@ namespace MiniMyHeroes {
             float normalSize=Mathf.Max(5.9f,fit);
             cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,Mathf.Lerp(normalSize,Mathf.Min(normalSize,3.1f),IntroWeight),1-Mathf.Exp(-9*Time.deltaTime));
             PositionCamera();
+            TickPresentation(Time.deltaTime);
             feedback.Tick(Time.deltaTime);
             TransitionRemaining=Mathf.Max(0,TransitionRemaining-Time.deltaTime);
             if(layout!=null&&Player!=null)layout.Tick(Time.deltaTime,Player.transform.position,Room,settings);
@@ -153,9 +156,8 @@ namespace MiniMyHeroes {
             if(GameInput.Restart) {
                 Restart();
                 return;
-            }if(Current==State.BossIntro) {
-                BossIntroRemaining=Mathf.Max(0,BossIntroRemaining-Time.deltaTime);
-                if(BossIntroRemaining<=0)Current=State.Combat;
+            }if(IsCinematic) {
+                TickCinematic(Time.deltaTime);
                 return;
             }if(Current==State.Choice) {
                 int c=GameInput.Choice;
@@ -167,10 +169,11 @@ namespace MiniMyHeroes {
                 return;
             }if(Current!=State.Combat)return;
             float dt=Time.deltaTime;
+            runTime+=dt;
             Player.Tick(dt);
             if(Current!=State.Combat)return;
             if(InRespite&&!ShrineUsed&&Vector2.Distance(Player.transform.position,DungeonLayout.ShrinePosition)<1.25f) {
-                ShrineUsed=true; Player.RestoreAtShrine(); layout.ConsumeShrine();
+                ShrineUsed=true; Player.RestoreAtShrine(); layout.ConsumeShrine(); Sound("shrine");
                 Pulse(DungeonLayout.ShrinePosition,new Color(.35f,1,.72f,.9f),3.1f);
                 StatusText(Player.transform.position,"SANTUÁRIO  ·  VIDA E RECARGAS RESTAURADAS",new Color(.48f,1,.75f));
             }
@@ -180,15 +183,19 @@ namespace MiniMyHeroes {
                 return;
             }
             TickStrikes(dt);
+            if(CheckBossTransition())return;
             for(int i=energyShots.Count-1;i>=0;i--) {
                 var shot=energyShots[i];
                 if(shot==null||!shot.Tick(dt)) { if(shot!=null)Destroy(shot.gameObject); energyShots.RemoveAt(i); }
+                if(phase.Pending)break;
             }
+            if(CheckBossTransition())return;
             var snapshot=enemies.ToArray();
             foreach(var e in snapshot) {
                 if(Current!=State.Combat)break;
                 if(e!=null&&e.Alive)e.Tick(dt);
             }
+            if(CheckBossTransition())return;
             if(enemies.Count==0)ClearBullets();
             for(int i=bullets.Count-1;i>=0 && Current==State.Combat;i--) {
                 var b=bullets[i];
@@ -216,7 +223,7 @@ namespace MiniMyHeroes {
         }
         void Advance() {
             ClearCombatEffects();
-            if(Room==RoomCount) { Current=State.Won; return; }
+            if(Room==RoomCount) { Current=State.Won; Sound("victory"); return; }
             if(Room==2) {
                 Current=State.Choice;
                 ShowArtifact();
@@ -238,7 +245,7 @@ namespace MiniMyHeroes {
             Current=State.Combat;
             exitOpen=true;
             breakRemaining=-1;
-            layout.SetPassage(Room,true);
+            layout.SetPassage(Room,true); Sound("door");
         }
         void EnterNextRoom() {
             if(!exitOpen||Room>=RoomCount)return;
@@ -259,19 +266,18 @@ namespace MiniMyHeroes {
             basicStage=0; specialStage=0; lastBasic=-100f;
             if(next==RoomCount) {
                 Spawn(EnemyKind.Boss,Center+new Vector2(2.5f,2.2f));
-                BossIntroRemaining=Mathf.Max(.5f,settings.bossIntroDuration);
-                Current=State.BossIntro;TransitionRemaining=0;
+                StartCinematic(State.BossIntro,5.2f);TransitionRemaining=0;
             }
             else SpawnWave(settings.secondWaveMelee,settings.secondWaveShooters);
         }
         void ChooseUpgrade(AttackUpgrade upgrade) {
             if(Current!=State.UpgradeChoice || upgrade==AttackUpgrade.None)return;
-            Player.SelectUpgrade(upgrade);
+            Player.SelectUpgrade(upgrade); Sound("level");
             OpenExit();
         }
         void Choose(Element e) {
             if(Current!=State.Choice)return;
-            Player.Element=e;
+            Player.Element=e; Sound("crystal");
             if(choiceModel!=null){choiceModel.SetActive(false);Destroy(choiceModel);choiceModel=null;}
             previews.Clear();
             if(companion!=null)Destroy(companion.gameObject);
@@ -290,7 +296,7 @@ namespace MiniMyHeroes {
                 float progress=Mathf.Clamp(DungeonLayout.Progress(Room,Player.transform.position),0,distance);
                 target=Center+ExitDirection*progress;
             }
-            if(Current==State.BossIntro&&boss!=null)target=Vector2.Lerp(Center,(Vector2)boss.transform.position+Vector2.up*.45f,IntroWeight);
+            if(IsCinematic&&boss!=null)target=Vector2.Lerp(Center,(Vector2)boss.transform.position+Vector2.up*.45f,IntroWeight);
             cameraFocus=Vector2.SmoothDamp(cameraFocus,target,ref cameraVelocity,.18f,32f,Time.deltaTime);
             PositionCamera();
             if(Current==State.Choice)PlacePreviews();
@@ -300,7 +306,7 @@ namespace MiniMyHeroes {
             bullets.Clear();
         }
         public void Lose() {
-            Current=State.Lost;
+            Current=State.Lost; Sound("defeat");
         }
         public Vector2 ClampPosition(Vector2 p,float r) {
             Vector2 q=p-Center, half=DungeonLayout.HalfSize(Room);
@@ -375,14 +381,15 @@ namespace MiniMyHeroes {
         public void RemoveEnemy(DungeonEnemy e) {
             if(!enemies.Remove(e))return;
             if(e.Kind!=EnemyKind.Boss) {
+                kills++; Sound("kill");
                 int xp=Mathf.Max(1,e.Kind==EnemyKind.Melee?settings.meleeXP:settings.shooterXP);
                 Player.GainXP(xp);
             }
             if(e.Kind!=EnemyKind.Boss && Random.value<settings.orbDropChance) {
-                float total=settings.healthOrbWeight+settings.speedOrbWeight+settings.hasteOrbWeight;
+                float total=settings.healthOrbWeight+settings.speedOrbWeight;
                 if(total<=0)return;
                 float roll=Random.value*total;
-                OrbKind kind=roll<settings.healthOrbWeight?OrbKind.Health:roll<settings.healthOrbWeight+settings.speedOrbWeight?OrbKind.Speed:OrbKind.Haste;
+                OrbKind kind=roll<settings.healthOrbWeight?OrbKind.Health:OrbKind.Speed;
                 var g=new GameObject("Orb "+kind);
                 g.transform.SetParent(effects,false);
                 g.transform.position=e.transform.position;
@@ -418,10 +425,12 @@ namespace MiniMyHeroes {
             g.transform.position=p;
             var projectile=g.AddComponent<DungeonProjectile>();
             projectile.Init(this,dir,speed*ProjectileSpeedFactor,damage,boss);
+            Sound(boss?"bossShot":"arrow");
             bullets.Add(projectile);
         }
         public float BasicCadence => settings.basicCooldown*(NextBasicStage==2?1.22f:.89f);
         public void Strike(DungeonPlayer player,bool combo) {
+            Sound(combo?"heavy":player.Element==Element.None?"slash":player.Element.ToString());
             int stage;
             if(combo) { stage=specialStage; specialStage=(specialStage+1)%3; }
             else { stage=NextBasicStage; basicStage=(stage+1)%3; lastBasic=Time.time; }
@@ -444,7 +453,7 @@ namespace MiniMyHeroes {
             for(int i=strikes.Count-1;i>=0;i--) {
                 var hit=strikes[i]; hit.remaining-=dt;
                 if(hit.remaining>0)continue;
-                strikes.RemoveAt(i); ResolveStrike(hit);
+                strikes.RemoveAt(i); ResolveStrike(hit); if(phase.Pending)break;
             }
         }
         void ResolveStrike(PendingStrike hit) {
@@ -474,7 +483,7 @@ namespace MiniMyHeroes {
                 float tolerance=Mathf.Asin(Mathf.Clamp01(b.Radius/Mathf.Max(.001f,distance)))*Mathf.Rad2Deg;
                 if(distance>range+b.Radius||(distance>.02f&&Vector2.Angle(direction,delta)>angle*.5f+tolerance))continue;
                 DungeonVisuals.Burst(effects,b.transform.position,new Color(.87f,.97f,1,.9f),.48f,.17f,true);
-                Destroy(b.gameObject);bullets.RemoveAt(i);
+                Destroy(b.gameObject);bullets.RemoveAt(i); Sound("parry");
             }
         }
         public void EnergyHit(Vector2 from,Vector2 to,HashSet<DungeonEnemy> already,Element element,bool combo,float multiplier,float width) {
@@ -497,7 +506,7 @@ namespace MiniMyHeroes {
             e.Impact((pos-origin).normalized);
             float applied=e.Hurt(dmg);
             if(applied<=0)return;
-            Player.Leech(applied);
+            Player.Leech(applied); Player.GainImpact(applied); totalDamage+=applied; Sound(element==Element.None?"hit":element.ToString()+"Hit");
             if(applied>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element),combo,element);
             if(element!=Element.None) {
                 if(e.Alive)e.ApplyElement(element);
@@ -516,7 +525,7 @@ namespace MiniMyHeroes {
                 }
             }if(best!=null) {
                 Vector2 from=source.transform.position,to=best.transform.position;
-                Player.Leech(best.Hurt(dmg*settings.lightningFraction));
+                float chained=best.Hurt(dmg*settings.lightningFraction); Player.Leech(chained); Player.GainImpact(chained); totalDamage+=chained;
                 ElementalVfx.Bolt(effects,from,to,.20f,true);
                 ElementalVfx.Impact(effects,to,Element.Lightning,false);
             }
@@ -578,7 +587,7 @@ namespace MiniMyHeroes {
             GUI.Label(new Rect(0,35,960,65),"DUNGEON ECHOES",large);
             GUI.Label(new Rect(0,110,960,42),"ESCOLHA SUA DIFICULDADE",center);
             string[] names={"1  ·  NORMAL","2  ·  DIFÍCIL","3  ·  PESADELO"};
-            string[] descriptions={"Experiência original\nHP e dano padrão","Inimigos implacáveis\n+38% HP  ·  +25% dano","O verdadeiro desafio\n+85% HP  ·  +60% dano"};
+            string[] descriptions={"Uma jornada equilibrada","Inimigos implacáveis","Apenas para os dignos"};
             Color[] accents={new Color(.40f,.75f,.65f),new Color(.92f,.65f,.32f),new Color(.92f,.29f,.43f)};
             for(int i=0;i<3;i++) {
                 float x=95+i*260;
@@ -589,26 +598,9 @@ namespace MiniMyHeroes {
                 if(GUI.Button(new Rect(x+14,248,222,104),descriptions[i],button))StartDifficulty(i);
             }
             GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
-            GUI.Label(new Rect(0,472,960,25),"v0.6.1  —  Guardian's Fury",center);
+            GUI.Label(new Rect(0,472,960,25),"v0.7  —  Echoes of the Abyss",center);
         }
-        void DrawBossIntro() {
-            float a=Mathf.Clamp01(IntroWeight*1.5f);
-            DungeonHud.Fill(new Rect(0,0,960,540),new Color(.16f,.015f,.035f,.10f*a));
-            float elapsed=Mathf.Max(.5f,settings.bossIntroDuration)-BossIntroRemaining;
-            float flash=Mathf.Clamp01(1-Mathf.Abs(elapsed-.72f)*8)*.19f;
-            DungeonHud.Fill(new Rect(0,0,960,540),new Color(.95f,.51f,.35f,flash));
-            DungeonHud.Fill(new Rect(0,0,960,65*a),new Color(.015f,.012f,.022f,.98f));
-            DungeonHud.Fill(new Rect(0,540-104*a,960,104*a),new Color(.015f,.012f,.022f,.98f));
-            DungeonHud.Fill(new Rect(190,455,580,1.5f),new Color(.93f,.65f,.31f,a));
-            Color previous=center.normal.textColor;
-            center.normal.textColor=new Color(1,.82f,.54f,a);
-            GUI.Label(new Rect(80,461,800,36),BossName,center);
-            center.normal.textColor=previous;
-            small.alignment=TextAnchor.MiddleCenter;Color c=small.normal.textColor;
-            small.normal.textColor=new Color(.91f,.75f,.79f,a);
-            GUI.Label(new Rect(100,496,760,20),"O último guardião da masmorra",small);
-            small.normal.textColor=c;small.alignment=TextAnchor.UpperLeft;
-        }
+        void DrawBossIntro() { DrawCinematic(); }
         void OnGUI() {
             if(Player==null)return;
             Styles();
@@ -616,13 +608,13 @@ namespace MiniMyHeroes {
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*scale)/2,(Screen.height-540*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
             if(Current==State.Menu) {
-                DrawMenu();GUI.matrix=old;return;
+                DrawMenu();DrawAudioControls();GUI.matrix=old;return;
             }
             if(Current==State.Combat)feedback.Draw(cam,scale,settings.showEnemyHealth,enemies);
-            if(Current==State.BossIntro) {
+            if(IsCinematic) {
                 DrawBossIntro();GUI.matrix=old;return;
             }
-            hud.Draw(this,enemies);
+            hud.Draw(this,enemies); DrawSpeech(); DrawAudioControls();
 
             if(Current==State.Choice) {
                 GUI.Box(new Rect(120,103,720,46),"");
@@ -640,12 +632,8 @@ namespace MiniMyHeroes {
                 if(GUI.Button(new Rect(180,235,285,130),"1 - CORTE AMPLO\n+"+settings.wideBonusAngle.ToString("0")+"° de abertura\nDestrói projéteis",button))ChooseUpgrade(AttackUpgrade.Wide);
                 else if(GUI.Button(new Rect(495,235,285,130),"2 - LÂMINA DE ENERGIA\nPerfura inimigos à distância\nAlcance base: "+settings.energyRange.ToString("0.#"),button))ChooseUpgrade(AttackUpgrade.Energy);
             }
-            if(Current==State.Won||Current==State.Lost) {
-                GUI.Box(new Rect(270,170,420,200),"");
-                GUI.Label(new Rect(280,188,400,60),Current==State.Won?"MASMORRA CONCLUÍDA!":"VOCÊ FOI DERROTADO",center);
-                if(GUI.Button(new Rect(290,280,180,60),"Jogar novamente",button))Restart();
-                if(GUI.Button(new Rect(490,280,180,60),"Menu inicial",button))ShowMenu();
-            }GUI.matrix=old;
+            if(Current==State.Won||Current==State.Lost)DrawEndgame();
+            GUI.matrix=old;
         }
     }
 }
