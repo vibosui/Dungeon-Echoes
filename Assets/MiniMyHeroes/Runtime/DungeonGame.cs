@@ -78,7 +78,6 @@ namespace MiniMyHeroes {
         readonly CombatFeedback feedback=new CombatFeedback();
         readonly DungeonHud hud=new DungeonHud();
         float breakRemaining=-1;
-        int swingCount;
         public float BreakRemaining => breakRemaining;
         public int EnemyCount => enemies.Count;
         Camera cam;
@@ -119,7 +118,7 @@ namespace MiniMyHeroes {
             energyShots.Clear(); strikes.Clear();
             drops.Clear();
             feedback.Clear();
-            breakRemaining=-1; swingCount=0; basicStage=0; specialStage=0; lastBasic=-100f; exitOpen=false;
+            breakRemaining=-1; basicStage=0; specialStage=0; lastBasic=-100f; exitOpen=false;
             arena=null;
             if(!keepPreviews){choiceModel=null;previews.Clear();} companion=null;
             ShrineUsed=false; BossIntroRemaining=0; boss=null;

@@ -178,3 +178,5 @@ Refatoração incremental: DungeonGame dividido por combate, progressão, câmer
 Validação estática apenas neste ambiente; rodar a checagem de regras em Unity e o checklist local antes de finalizar. Áudios importados localmente devem ser preservados e incluídos no build com as licenças em SFX.md.
 
 A lógica de recarga, consumo e sequência tripla do guerreiro está em `WarriorAbilityState` (sem MonoBehaviour); a apresentação é aplicada pelo `DungeonPlayer.Abilities`. No Unity, execute **Tools > Dungeon Echoes > Validate v0.8 Rules** para as verificações determinísticas de combate, Ímpeto, habilidades e fases. Os testes não substituem a validação de cena, VFX e build. Consulte ARCHITECTURE.md.
+
+Correção de compilação v0.8: referência ao campo `s` de DungeonEnemy, busca de AudioListener sem ordenação desnecessária e remoção de contador não utilizado. Para a v1.0: incluir nos créditos o desenvolvedor e a menção «Ajudante especial: o grande Cairn»; nenhuma mudança na tela de créditos nesta correção.

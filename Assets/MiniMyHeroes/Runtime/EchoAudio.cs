@@ -19,7 +19,7 @@ namespace MiniMyHeroes {
             return a;
         }
         void Awake(){
-            if(FindFirstObjectByType<AudioListener>()==null&&Camera.main!=null)Camera.main.gameObject.AddComponent<AudioListener>();
+            if(FindAnyObjectByType<AudioListener>()==null&&Camera.main!=null)Camera.main.gameObject.AddComponent<AudioListener>();
             cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");voiceSource=Source("War cries");impactSource=Source("Impact weight");
             voiceSource.priority=32;impactSource.priority=80;sfx.priority=128;
             foreach(string key in new[]{"slash","heavy","hit","parry","hurt","warcryFury","warcryCombo","warcryShared"})recordings[key]=Resources.LoadAll<AudioClip>("Sfx/"+key);

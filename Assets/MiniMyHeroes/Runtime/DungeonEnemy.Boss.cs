@@ -5,7 +5,7 @@ namespace MiniMyHeroes {
         void BossAttack(Vector2 p,Vector2 dir) {
             float aim=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
             int pattern=attackDirector.Next(game.StolenElement!=Element.None);
-            if(pattern<0){elementalAttack=BossElementalAttack.Create(game,transform,game.StolenElement,settings);return;}
+            if(pattern<0){elementalAttack=BossElementalAttack.Create(game,transform,game.StolenElement,s);return;}
             int rotation=attackDirector.NormalCount;
             switch(pattern) {
                 case 0: for(int i=0;i<18;i++)Shot(p,i*20+rotation*9, .85f);
