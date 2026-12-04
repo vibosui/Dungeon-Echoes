@@ -14,3 +14,16 @@ Importador: `powershell -File .\Tools\Import-Sfx.ps1` (na raiz). Baixa os ZIPs C
 ## v0.7.2 — vozes de ataque
 
 `powershell -ExecutionPolicy Bypass -File .\Tools\Import-Voices.ps1` importa [5 male attack voices](https://opengameart.org/content/5-male-attack-voices), por remaxim, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Arquivos originais ficam em Resources/Sfx/warcryShared. Se os bancos personalizados estiverem vazios, o jogo usa a metade de maior duração para Fúria e a metade mais curta para Combo. Bancos personalizados têm prioridade. Reprodução com pequenas alterações de pitch; as gravações e eventuais adaptações distribuídas devem manter CC BY-SA 3.0 e a atribuição. O código do jogo não é relicenciado por essa inclusão. As gravações não foram escutadas nem importadas remotamente; verifique localmente. Console mostra contagens de cada banco.
+
+## Vozes aprovadas pelo desenvolvedor (v0.7.2)
+
+- Fúria: [Male Yelling out a War Cry 4 - WITHOUT reverb.wav](https://freesound.org/people/WelvynZPorterSamples/sounds/621335/), WelvynZPorterSamples / Welvyn Z Porter, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Original WAV, 7,722 s; Freesound exige login para baixar o original.
+- Combo: [05._effort_grunt_male.wav](https://opengameart.org/content/effort-sounds-male-audio-pack), VoiceBosch, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Original WAV, sem adaptação nesta atualização. Manter a atribuição e licença junto da gravação distribuída; adaptações sob a mesma licença.
+
+Baixe os dois WAVs originais e execute, com os caminhos reais dos arquivos:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Tools\Import-SelectedVoices.ps1 -Fury "C:\caminho\grito4.wav" -Combo "C:\caminho\05._effort_grunt_male.wav"
+```
+
+O script verifica o cabeçalho WAV, preserva outros áudios e cria os nomes fixos Fury_WarCry04.wav e Combo_Effort05.wav nos bancos correspondentes. O jogo dá prioridade a esses nomes e mantém pitch original. Um grito novo interrompe o anterior. Nenhum binário externo foi incluído por este commit; ainda é necessário importar os arquivos locais. As vozes anteriores ficam como fallback. Créditos de voz adicionados à tela final.

@@ -23,6 +23,13 @@ namespace MiniMyHeroes {
             cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");voiceSource=Source("War cries");impactSource=Source("Impact weight");
             voiceSource.priority=32;impactSource.priority=80;sfx.priority=128;
             foreach(string key in new[]{"slash","heavy","hit","parry","hurt","warcryFury","warcryCombo","warcryShared"})recordings[key]=Resources.LoadAll<AudioClip>("Sfx/"+key);
+            // The developer auditioned and approved these exact takes. Do not randomize them.
+            foreach(string key in new[]{"warcryFury","warcryCombo"}){
+                string preferred=key=="warcryFury"?"Fury_WarCry04":"Combo_Effort05";
+                var chosen=System.Array.Find(recordings[key],c=>c.name==preferred);
+                if(chosen!=null){recordings[key]=new[]{chosen};Debug.Log("Selected voice "+key+": "+chosen.name);}
+                else Debug.LogWarning("Approved voice not imported: "+preferred+". Run Tools/Import-SelectedVoices.ps1.");
+            }
             var shared=recordings["warcryShared"];
             System.Array.Sort(shared,(x,y)=>x.length.CompareTo(y.length));
             if(shared.Length>0){
@@ -59,7 +66,10 @@ namespace MiniMyHeroes {
                 if(bank.Length>1&&prev>=0&&idx>=prev)idx++;
                 previous[key]=idx;clip=bank[idx];
             } else if(!clips.TryGetValue(key,out clip)){clip=Build(key);clips[key]=clip;}
-            voiceSource.pitch=key=="warcryFury"?.94f:1.04f;
+            bool approved=clip.name=="Fury_WarCry04"||clip.name=="Combo_Effort05";
+            // Keep the recorded performance at its native pitch; don't overlap two player cries.
+            voiceSource.Stop();
+            voiceSource.pitch=approved?1f:key=="warcryFury"?.94f:1.04f;
             voiceSource.PlayOneShot(clip,Mathf.Clamp01(SfxVolume*VoiceVolume*1.45f));
             voiceUntil=Time.unscaledTime+Mathf.Min(2f,clip.length/voiceSource.pitch);
         }

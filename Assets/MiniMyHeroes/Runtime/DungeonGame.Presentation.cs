@@ -153,7 +153,7 @@ namespace MiniMyHeroes {
             if(GUI.Button(new Rect(490,265,195,54),"Menu",button))ShowMenu();
             var credits=new GUIStyle(small){alignment=TextAnchor.MiddleCenter};
             GUI.Label(new Rect(0,346,960,35),"DUNGEON ECHOES  ·  Projeto acadêmico",center);
-            GUI.Label(new Rect(0,384,960,84),"Unity & Blender\nMúsica: Paul Wortmann · Vehicle · Emma_MA (CC0)\nModelos elementais personalizados · Arte e efeitos procedurais",credits);
+            GUI.Label(new Rect(0,384,960,84),"Unity & Blender\nMúsica: Paul Wortmann · Vehicle · Emma_MA (CC0)\nVozes: Welvyn Z Porter (CC0) · VoiceBosch (CC BY-SA 4.0)\nModelos elementais personalizados · Arte e efeitos procedurais",credits);
         }
     }
 }
