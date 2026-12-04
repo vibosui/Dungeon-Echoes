@@ -37,6 +37,7 @@ namespace MiniMyHeroes {
         int comboHits;
         float attackPose;
         Vector2 moveVelocity;
+        float stepClock;
         float enemyBurn,enemySlow,shockTimer;
         Vector2 shockPosition;
         public SecondaryResource Resource {get;private set;}
@@ -92,6 +93,7 @@ namespace MiniMyHeroes {
             float speed=s.moveSpeed*(1+(SpeedBuff>0?s.speedOrbBonus:0))*(enemySlow>0?.72f:1);
             moveVelocity=Vector2.MoveTowards(moveVelocity,move*speed,dt*(move.sqrMagnitude>.01f?45:65));
             bool moving=moveVelocity.sqrMagnitude>.04f;
+            if(moving){stepClock-=dt;if(stepClock<=0){stepClock=.32f;game.Sound("step");}}else stepClock=0;
             transform.position=game.ClampPosition((Vector2)transform.position+moveVelocity*dt,.4f);
             if(Mathf.Abs(move.x)>.01f)visual.flipX=move.x<0;
             animationClock+=dt;

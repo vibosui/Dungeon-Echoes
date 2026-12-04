@@ -296,7 +296,7 @@ namespace MiniMyHeroes {
                 float progress=Mathf.Clamp(DungeonLayout.Progress(Room,Player.transform.position),0,distance);
                 target=Center+ExitDirection*progress;
             }
-            if(IsCinematic&&boss!=null)target=Vector2.Lerp(Center,(Vector2)boss.transform.position+Vector2.up*.45f,IntroWeight);
+            if(IsCinematic&&boss!=null)target=Vector2.Lerp(Center,(Vector2)(Current==State.Reclaim?Player.transform.position:boss.transform.position)+Vector2.up*.45f,IntroWeight);
             cameraFocus=Vector2.SmoothDamp(cameraFocus,target,ref cameraVelocity,.18f,32f,Time.deltaTime);
             PositionCamera();
             if(Current==State.Choice)PlacePreviews();

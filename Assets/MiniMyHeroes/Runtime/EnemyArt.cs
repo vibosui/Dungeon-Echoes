@@ -96,7 +96,7 @@ namespace MiniMyHeroes {
         }
         // Distinct faceted armour geometry per elemental phase, not just a tint on the normal sprite.
         public static Sprite Guardian(bool moving,int frame,int attack,Element element) {
-            int f=Mathf.Abs(frame)%(moving?8:4);
+            int f=attack>=0?0:Mathf.Abs(frame)%(moving?8:4);
             return PrototypeArt.Make("v07_malak_"+moving+"_"+f+"_"+attack+"_"+element,128,128,(x,y)=>GuardianPixel(new Vector2(x/127f*40,(127-y)/127f*40),moving,f,attack,element));
         }
         static Color GuardianPixel(Vector2 p,bool moving,int f,int attack,Element element){

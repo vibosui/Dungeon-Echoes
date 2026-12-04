@@ -145,3 +145,5 @@ Colocar em `Assets/MiniMyHeroes/Art/Resources/Music/`. Os nomes sem extensão s�
 ### Validação
 
 Testar compilação, os três elementos no chefe, transições de 50/25% inclusive por dano periódico, dash/área, recurso e recargas, UI, diálogos, sons, músicas, vitória/derrota, restart, build. Refatoração total e novas classes ficam para v0.8. O runtime Unity e a qualidade audiovisual não foram verificados remotamente.
+
+Importação opcional automatizada (PowerShell, na raiz): `powershell -ExecutionPolicy Bypass -File .\Tools\Import-Music.ps1`. O script verifica o formato do arquivo e não sobrescreve arquivos existentes. Se o site recusar o acesso, use os links acima. A transformação inclui deslocamento visual do cristal e partículas ascendentes, com câmera focada no guerreiro durante a recuperação.

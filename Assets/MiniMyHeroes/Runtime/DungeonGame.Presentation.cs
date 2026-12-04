@@ -7,6 +7,8 @@ namespace MiniMyHeroes {
         float cinematicDuration,voiceAt,cinematicBurst,runTime,totalDamage;
         int kills,spoken;
         bool transformed;
+        ElementalCrystal transferCrystal;
+        AwakeningVfx awakeningVfx;
         Transform speaker;
         string speech="";
         float speechTime;
@@ -16,7 +18,7 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){phase.Reset();selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;}
+        void ResetPresentation(){phase.Reset();selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(low?"voiceLow":"warcry");}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt);
@@ -34,6 +36,8 @@ namespace MiniMyHeroes {
             if(companion!=null){companion.gameObject.SetActive(false);Destroy(companion.gameObject);companion=null;}
             Player.Element=Element.None;
             StartCinematic(phase.Stage==1?State.Awakening:State.Reclaim,phase.Stage==1?4.4f:2.8f);
+            if(selectedElement!=Element.None)transferCrystal=ElementalCrystal.Spawn(effects,selectedElement,settings.crystalSize*1.35f);
+            if(phase.Stage==1&&selectedElement!=Element.None)awakeningVfx=AwakeningVfx.Create(effects,boss.transform,selectedElement);
             return true;
         }
         string CinematicLine=>Current==State.BossIntro?"Seu fim ecoará nestas pedras.":Current==State.Awakening?"Você acha que é digno?":"Aparentemente eu sou!";
@@ -44,9 +48,18 @@ namespace MiniMyHeroes {
             int count=Mathf.Clamp(Mathf.FloorToInt((elapsed-.35f)*19),0,line.Length);
             if(count>spoken){spoken=count;if(elapsed>=voiceAt){voiceAt=elapsed+.065f;Sound(Current==State.Reclaim?"voice":"voiceLow");}}
             if(boss!=null)boss.CinematicPose(elapsed,Current==State.Awakening&&transformed,Current==State.BossIntro&&elapsed>3.2f);
+            if(transferCrystal!=null&&boss!=null){
+                float travel=Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/(Current==State.Awakening?1.45f:1.0f)));
+                Vector3 start=Current==State.Awakening?Player.transform.position:boss.transform.position;
+                Vector3 finish=Current==State.Awakening?boss.transform.position:Player.transform.position;
+                Vector3 pos=Vector3.Lerp(start,finish,travel)+Vector3.back*(.9f+Mathf.Sin(travel*Mathf.PI)*1.25f);
+                transferCrystal.SetPose(pos,ActorRotation,elapsed*220,150);
+            }
+            if(awakeningVfx!=null)awakeningVfx.Animate(elapsed);
             if(Current==State.Awakening&&elapsed>1.45f) {
                 if(!transformed){
                     transformed=true;
+                    if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}
                     if(boss!=null&&StolenElement!=Element.None)companion=ElementalCompanion.Attach(boss.transform,StolenElement,settings);
                     Sound("awaken");
                 }
@@ -60,10 +73,11 @@ namespace MiniMyHeroes {
             }
             if(Current==State.Reclaim&&!transformed&&elapsed>1.0f){
                 transformed=true;Player.Element=selectedElement;
+                if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}
                 if(selectedElement!=Element.None)companion=ElementalCompanion.Attach(Player.transform,selectedElement,settings);
                 ElementalVfx.Impact(effects,Player.transform.position,selectedElement,true);Sound("awaken");
             }
-            if(BossIntroRemaining<=0){Current=State.Combat;Sound("door");}
+            if(BossIntroRemaining<=0){if(awakeningVfx!=null){Destroy(awakeningVfx.gameObject);awakeningVfx=null;}if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}Current=State.Combat;Sound("door");}
         }
         public void BossHit(float amount)=>BossHit(amount,StolenElement);
         public void BossHit(float amount,Element element) {

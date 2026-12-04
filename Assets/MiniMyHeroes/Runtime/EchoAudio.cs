@@ -6,6 +6,8 @@ namespace MiniMyHeroes {
         readonly Dictionary<string,AudioClip> clips=new Dictionary<string,AudioClip>();
         readonly Dictionary<string,float> last=new Dictionary<string,float>();
         public float MusicVolume=.75f,SfxVolume=.70f;
+        bool bossStarted;
+        public void ResetRun(){bossStarted=false;if(boss!=null){boss.Stop();boss.volume=0;}}
         AudioSource Source(string name,string asset=null){
             var go=new GameObject(name);go.transform.SetParent(transform,false);
             var a=go.AddComponent<AudioSource>();a.playOnAwake=false;a.spatialBlend=0;
@@ -17,6 +19,7 @@ namespace MiniMyHeroes {
             cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");
         }
         public void Mix(bool menu,bool battle,bool cinematic,bool end,float dt){
+            if(battle&&!bossStarted){bossStarted=true;if(boss.clip!=null){boss.Stop();boss.Play();}}
             float v=MusicVolume;
             float c=end?.05f:battle?.07f:cinematic?.20f:menu?.34f:.60f;
             float m=end?0:battle?0:cinematic?.025f:menu?.12f:.30f;
@@ -38,7 +41,8 @@ namespace MiniMyHeroes {
             bool ice=key.Contains("Ice"),fire=key.Contains("Fire"),electric=key.Contains("Lightning");
             bool boom=key=="slam"||key=="awaken"||key=="fury"||key=="charge"||key=="bossShot"||key=="defeat";
             bool chime=key=="pickup"||key=="shrine"||key=="crystal"||key=="level"||key=="victory";
-            float dur=voice?.085f:war?.59f:boom?.46f:chime?.48f:metal?.18f:ice||fire||electric?.23f:.15f;
+            bool foot=key=="step";
+            float dur=foot?.095f:voice?.085f:war?.59f:boom?.46f:chime?.48f:metal?.18f:ice||fire||electric?.23f:.15f;
             int rate=22050,n=Mathf.RoundToInt(rate*dur);
             var data=new float[n];var rng=new System.Random(key.GetHashCode());float phase=0,low=0;
             for(int i=0;i<n;i++){
@@ -50,6 +54,7 @@ namespace MiniMyHeroes {
                 float signal;
                 if(voice)signal=.44f*Mathf.Sign(Mathf.Sin(phase))+.20f*Mathf.Sin(phase*2.01f);
                 else if(war)signal=(.40f*Mathf.Sin(phase)+.25f*Mathf.Sin(phase*2)+.18f*Mathf.Sin(phase*3.02f)+low*.27f)*(.6f+.4f*Mathf.Sin(time*28));
+                else if(foot)signal=low*.52f+Mathf.Sin(phase*.35f)*.22f;
                 else if(boom)signal=.65f*Mathf.Sin(phase)+low*.36f;
                 else if(chime)signal=.62f*Mathf.Sin(phase)+.18f*Mathf.Sin(phase*2.01f);
                 else if(metal||ice)signal=.34f*Mathf.Sin(phase)+.22f*Mathf.Sin(phase*2.71f)+noise*.29f;

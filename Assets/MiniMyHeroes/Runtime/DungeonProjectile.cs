@@ -7,6 +7,7 @@ namespace MiniMyHeroes {
         public float Radius=>radius;
         bool fromBoss;
         Element imbued;
+        float trailClock;
         public void Init(DungeonGame g,Vector2 direction,float speed,float dmg,bool boss) {
             game=g; fromBoss=boss; imbued=boss?g.StolenElement:Element.None;
             velocity=direction.normalized*speed;
@@ -27,6 +28,7 @@ namespace MiniMyHeroes {
             bool wall=game.ClipShot(old,ref pos,radius);
             transform.position=pos;
             life-=dt;
+            if(imbued!=Element.None){trailClock-=dt;if(trailClock<=0){trailClock=.16f;ElementalVfx.Trail(transform.parent,old,velocity.normalized,imbued,.28f,false);}}
             Vector2 target=game.Player.transform.position;
             Vector2 segment=pos-old;
             float t=segment.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(target-old,segment)/segment.sqrMagnitude):0;
