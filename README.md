@@ -6,7 +6,7 @@ Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Op�
 
 ## Demonstrações
 
-Os dois registros de gameplay da versão atual estão disponíveis na pasta [Records](Records/):
+Os dois registros históricos de gameplay da v0.4 estão disponíveis na pasta [Records](Records/):
 
 | Registro | Arquivo |
 | --- | --- |
@@ -29,11 +29,11 @@ A estrutura da masmorra é gerada por scripts C#. A lógica de combate e colisã
 
 Os três cristais de fogo, gelo e raio foram modelados manualmente no Blender pelo desenvolvedor. Os arquivos editáveis estão em [Blender/Crystals](Blender/Crystals/), e os FBX foram integrados ao código do jogo em `Assets/MiniMyHeroes/Art/Models/Resources/ElementalCrystals/`, preservando os GUIDs originais. O cristal escolhido orbita, flutua e gira ao redor do guerreiro. Auras, cortes, projéteis e impactos possuem formas e partículas distintas por elemento. Na v0.5, o código preservou as fórmulas de dano e status; a v0.6 introduz o balanceamento descrito abaixo.
 
-Os vídeos em Records correspondem ao relatório de progresso anterior; o vídeo final será gravado após a validação da v0.6.
+Os vídeos em Records correspondem ao relatório de progresso anterior; o vídeo final da v1.0 será gravado pelo desenvolvedor após a validação.
 
 ## O que ainda falta
 
-Validar a importação e renderização dos três modelos personalizados no Unity e no executável, testar as seis combinações de elemento e aprimoramento, realizar o balanceamento final e gravar o vídeo de apresentação.
+Validar a versão candidata v1.0 no Unity e no build Windows, conferir os créditos e o áudio, preparar a demonstração presencial e gravar o vídeo final. As versões anteriores foram validadas localmente pelo desenvolvedor.
 
 ## Como executar
 
@@ -43,6 +43,7 @@ Validar a importação e renderização dos três modelos personalizados no Unit
    ```bash
    git clone https://github.com/vibosui/Dungeon-Echoes.git
    cd Dungeon-Echoes
+   git switch --track origin/dev/v1.0
    git lfs pull
    ```
 
@@ -74,7 +75,7 @@ Os parâmetros de balanceamento e apresentação estão em `Assets/MiniMyHeroes/
 
 ## Validação e próximas etapas
 
-As versões anteriores foram testadas localmente pelo desenvolvedor; a v0.5 foi validada pelo desenvolvedor, com ressalvas visuais; a v0.6 aguarda validação local. Ainda é necessário concluir a validação de colisões, mira, transições, desempenho, efeitos elementais e condições de vitória/derrota antes da entrega final. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
+As versões anteriores foram testadas localmente pelo desenvolvedor. A v1.0 está em validação final; a compilação e o build devem ser executados localmente. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
 
 ## Referências
 
@@ -188,3 +189,11 @@ Arte dedicada (128 px, filtragem bilinear, pré-carregamento no menu) para selos
 ## v1.0 — Echoes of the Sanctuary
 
 Créditos rolantes após vitória (6 s para visualizar o resultado, com opção de pular/rever), cronologia de v0.1 a v1.0, desenvolvimento e direção criativa: Vinícius Bocca; ajudante especial: o grande Cairn. Trilha de exploração durante os créditos, com fontes e licenças. Tela e ícones exclusivos dos dois aprimoramentos, rastro mais amplo no Corte Amplo e nova arte da Lâmina de Energia. Nenhuma alteração no alcance, dano, cadência ou hitbox dos aprimoramentos. O vídeo final será gravado pelo desenvolvedor; os registros anteriores continuam na pasta Records. A entrega é candidata até a validação local da compilação, gameplay e build. Não é necessário regenerar a cena.
+
+### Polimento final dos feitiços
+
+Prisão Glacial: formações de gelo com sete prismas facetados por sprite, névoa e selos de neve, altura e presença visual ampliadas. Julgamento Celeste: raios angulares ramificados, quatro ramos adicionais, descarga pulsante e anel elétrico limitado à área central. Mesmos avisos, dano e regiões perigosas da v0.8.1. Novos sprites pré-carregados e renderizadores reutilizados durante o ataque. Nenhum novo dano no resíduo visual.
+
+### Entrega e dependências locais
+
+A branch `dev/v1.0` é a candidata de entrega. Os arquivos externos de áudio importados no computador do desenvolvedor ainda não estão presentes no repositório remoto; incluir os originais efetivamente utilizados com suas licenças (ver SFX.md), evitando publicar arquivos desnecessários. Quem clonar sem esses arquivos terá os efeitos sintetizados de fallback e ausência das músicas externas. O vídeo final e o build Windows serão produzidos localmente. Não confundir vídeos antigos com a versão final.

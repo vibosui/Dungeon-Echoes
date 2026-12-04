@@ -95,7 +95,8 @@ namespace MiniMyHeroes {
         }
         protected sealed class GlacialPrison : BossElementalAttack {
             readonly SpriteRenderer[] lanes=new SpriteRenderer[5],frost=new SpriteRenderer[5],borders=new SpriteRenderer[10];
-            readonly SpriteRenderer[] shards=new SpriteRenderer[28];
+            readonly SpriteRenderer[] shards=new SpriteRenderer[28],mist=new SpriteRenderer[20],runes=new SpriteRenderer[5];
+            readonly Vector2[] mistBases=new Vector2[20];
             readonly Vector2[] shardBases=new Vector2[28];
             readonly Vector2 center,half;
             readonly bool vertical;
@@ -115,6 +116,11 @@ namespace MiniMyHeroes {
                     if(i==safe)continue;
                     lanes[i]=Shape("Freezing lane",at,size,PrototypeArt.Square,.26f,40);
                     frost[i]=Art("Fractured frozen floor",at,size,BossSpellArt.FrostFloor,43);
+                    runes[i]=Art("Glacial seal",at,Vector2.one*Mathf.Min(cell*.9f,2.4f),BossSpellArt.SnowRune,44);
+                    for(int k=0;k<4;k++){
+                        Vector2 m=at+(vertical?Vector2.up*half.y:Vector2.right*half.x)*Mathf.Lerp(-.73f,.73f,k/3f);
+                        int ix=i*4+k;mistBases[ix]=m;mist[ix]=Art("Freezing mist",m,Vector2.one,BossSpellArt.FrostMist,121);
+                    }
                     for(int k=0;k<2;k++){
                         Vector2 off=(vertical?Vector2.right:Vector2.up)*(k==0?-cell*.5f:cell*.5f);
                         borders[i*2+k]=Shape("Lane edge",at+off,vertical?new Vector2(.035f,size.y):new Vector2(size.x,.035f),PrototypeArt.Square,.8f,41);
@@ -133,6 +139,7 @@ namespace MiniMyHeroes {
                 if(age<warning){
                     foreach(var r in lanes)Alpha(r,.18f+.26f*age/warning);
                     foreach(var r in frost)ArtAlpha(r,.18f+.24f*age/warning);
+                    foreach(var r in runes)if(r!=null){ArtAlpha(r,.42f+.50f*age/warning);r.transform.rotation=Quaternion.Euler(0,0,age*24);}
                     return true;
                 }
                 if(!struck){
@@ -146,19 +153,27 @@ namespace MiniMyHeroes {
                 foreach(var r in lanes)Alpha(r,.43f*fade);
                 foreach(var r in frost)ArtAlpha(r,.88f*fade);
                 foreach(var r in borders)Alpha(r,.85f*fade);
+                foreach(var r in runes)ArtAlpha(r,.48f*fade);
+                for(int k=0;k<mist.Length;k++)if(mist[k]!=null){
+                    var r=mist[k];float u=Mathf.Clamp01(t*3);
+                    r.transform.position=(Vector3)mistBases[k]+Vector3.back*.07f;
+                    r.transform.localScale=new Vector3(Mathf.Min(cell*.97f,2.5f),.7f+u*1.2f,1);
+                    ArtAlpha(r,fade*Mathf.Sin(Mathf.Clamp01(t*1.35f)*Mathf.PI)*.90f);
+                }
                 for(int i=0;i<shards.Length;i++){
                     var r=shards[i];if(r==null)continue;
                     float rise=Mathf.SmoothStep(0,1,Mathf.Clamp01(t*10-i%7*.035f));
-                    float height=(1.65f+(i%3)*.24f)*rise;
+                    float height=(2.10f+(i%3)*.35f)*rise;
                     r.transform.position=(Vector3)shardBases[i]+game.ActorRotation*Vector3.up*(height*.40f)+Vector3.back*.10f;
                     r.transform.rotation=game.ActorRotation;
-                    r.transform.localScale=new Vector3(Mathf.Min(cell*.76f,1.75f),Mathf.Max(.01f,height),1);ArtAlpha(r,fade*rise);
+                    r.transform.localScale=new Vector3(Mathf.Min(cell*.85f,2.0f),Mathf.Max(.01f,height),1);ArtAlpha(r,fade*rise);
                 }
                 return true;
             }
         }
         protected sealed class ThunderJudgment : BossElementalAttack {
-            SpriteRenderer fill,edge,bolt,seal,horizontal,vertical,hLine,vLine;
+            SpriteRenderer fill,edge,bolt,seal,horizontal,vertical,hLine,vLine,ring,halo;
+            readonly SpriteRenderer[] branches=new SpriteRenderer[4];
             Vector2 target,center,half;
             float clock;
             int count;
@@ -175,12 +190,16 @@ namespace MiniMyHeroes {
                 vLine=Art("Vertical lightning fracture",PlayerPos,new Vector2(half.y*2,lane*2),BossSpellArt.GroundArc,44);
                 vLine.transform.rotation=Quaternion.Euler(0,0,90);
                 bolt=Art("Descending lightning column",PlayerPos,new Vector2(1.9f,5.6f),BossSpellArt.Lightning(0),145);
+                ring=Art("Electric expanding ring",PlayerPos,Vector2.one*radius*2,BossSpellArt.ThunderRing,45);
+                halo=Art("Electric flash",PlayerPos,Vector2.one*radius*2,BossSpellArt.FrostMist,46);
+                for(int i=0;i<branches.Length;i++)branches[i]=Art("Branching thunder",PlayerPos,new Vector2(.85f,3.8f),BossSpellArt.Lightning(i%3),144);
                 Aim();
             }
             void Aim(){
                 target=game.ClampPosition(PlayerPos,.30f);fill.transform.position=target;edge.transform.position=target;seal.transform.position=target;
                 horizontal.transform.position=hLine.transform.position=new Vector3(center.x,target.y,0);
                 vertical.transform.position=vLine.transform.position=new Vector3(target.x,center.y,0);
+                ring.transform.position=halo.transform.position=target;ArtAlpha(ring,0);ArtAlpha(halo,0);foreach(var r in branches)ArtAlpha(r,0);
                 clock=0;struck=false;ArtAlpha(bolt,0);ArtAlpha(hLine,0);ArtAlpha(vLine,0);Alpha(fill,.18f);Alpha(edge,.9f);
             }
             protected override bool Step(float dt){
@@ -202,6 +221,16 @@ namespace MiniMyHeroes {
                 float t=(clock-warning)/.70f;
                 Alpha(fill,.42f*(1-t));Alpha(edge,1-t);Alpha(horizontal,.38f*(1-t));Alpha(vertical,.38f*(1-t));
                 ArtAlpha(seal,1-t);ArtAlpha(bolt,Mathf.Clamp01(1-t*1.5f));ArtAlpha(hLine,1-t);ArtAlpha(vLine,1-t);
+                float u=Mathf.Clamp01(t),flash=Mathf.Clamp01(1-u*4);
+                ring.transform.localScale=Vector3.one*(radius*2*Mathf.Lerp(.22f,1,u));ArtAlpha(ring,1-u);
+                ArtAlpha(halo,flash*.82f);
+                bolt.sprite=BossSpellArt.Lightning((count+Mathf.FloorToInt(clock*24))%3);
+                for(int i=0;i<branches.Length;i++){
+                    var r=branches[i];float sign=i%2==0?-1:1;
+                    r.transform.position=(Vector3)target+game.ActorRotation*new Vector3(sign*(.25f+.26f*(i/2)),1.62f,0);
+                    r.transform.rotation=game.ActorRotation*Quaternion.Euler(0,0,-sign*(16+12*(i/2)));
+                    ArtAlpha(r,Mathf.Clamp01(1-u*2.3f)*(.50f+.50f*Mathf.Abs(Mathf.Sin(clock*45+i*2))));
+                }
                 if(t>=1){if(count>=3)return false;Aim();}
                 return true;
             }

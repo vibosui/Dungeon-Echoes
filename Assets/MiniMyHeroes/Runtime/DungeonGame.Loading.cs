@@ -6,7 +6,7 @@ namespace MiniMyHeroes {
             yield return null;
             // All main-thread texture generation runs behind the menu/loading gate, never during combat.
             int warmed=0;
-            const int total=16*4+16+14*2+13+14;
+            const int total=16*4+16+14*2+16+14;
             for(int i=0;i<4;i++){
                 EnemyArt.Hero(false,i);artWarmProgress=++warmed/(float)total;yield return null;
             }

@@ -13,6 +13,7 @@ namespace MiniMyHeroes {
         readonly HashSet<DungeonEnemy> hit=new HashSet<DungeonEnemy>();
         Vector2 visualSize;
         Transform visual;
+        Sprite waveArt;
         public static EnergySlash Launch(DungeonGame game,Transform parent,Vector2 origin,Vector2 dir,Color tint,bool combo,float multiplier,int stage,Element element) {
             float width=game.settings.energyWidth*(stage==0?.85f:stage==1?1.4f:.7f)*(combo?1.18f:1f);
             Vector2 size=new Vector2(width*(stage==2?1.6f:1f),width);
@@ -21,7 +22,7 @@ namespace MiniMyHeroes {
             var artwork=PrototypeArt.Shape("Centered energy artwork",g.transform,origin,size,UpgradeArt.Wave(element,stage),Color.white,124);
             artwork.transform.localPosition=Vector3.back*ElementalVfx.FlightElevation;
             artwork.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange*(stage==2?1.25f:1f)); s.element=element; s.combo=combo; s.multiplier=multiplier; s.width=width; s.tint=tint;s.visualSize=size;s.visual=artwork.transform;
+            var s=g.AddComponent<EnergySlash>(); s.game=game; s.direction=dir.normalized; s.remaining=Mathf.Max(.1f,game.settings.energyRange*(stage==2?1.25f:1f)); s.element=element; s.combo=combo; s.multiplier=multiplier; s.width=width; s.tint=tint;s.visualSize=size;s.visual=artwork.transform;s.waveArt=UpgradeArt.Wave(element,stage);
             return s;
         }
         public bool Tick(float dt) {
@@ -33,7 +34,7 @@ namespace MiniMyHeroes {
             trailClock+=dt;
             if(trailClock>.045f) {
                 trailClock=0;
-                DungeonVisuals.Burst(transform.parent,from,tint,.30f,.13f,false);
+                ElementalVfx.FlightGhost(transform.parent,from,direction,element,visualSize,waveArt);
             }
             if(wall) {
                 if(element==Element.None)DungeonVisuals.Burst(transform.parent,to,tint,.60f,.18f,false);

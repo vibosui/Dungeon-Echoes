@@ -94,9 +94,9 @@ namespace MiniMyHeroes {
             return Color.clear;
         });
         public const float FlightElevation=.20f;
-        public static void FlightGhost(Transform parent,Vector2 p,Vector2 dir,Element element,Vector2 size) {
+        public static void FlightGhost(Transform parent,Vector2 p,Vector2 dir,Element element,Vector2 size,Sprite artwork=null) {
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
-            Particle(parent,(Vector3)p+Vector3.back*FlightElevation,EnergyArt(element),size,Vector3.zero,new Color(1,1,1,.27f),.12f,angle,0,0,123);
+            Particle(parent,(Vector3)p+Vector3.back*FlightElevation,artwork!=null?artwork:EnergyArt(element),size,Vector3.zero,new Color(1,1,1,.27f),.12f,angle,0,0,123);
         }
         static void Particle(Transform parent,Vector3 pos,Sprite sprite,Vector2 size,Vector3 velocity,Color c,float life,float angle,float spin,float growth,int order=132) {
             if(parent==null)return;
