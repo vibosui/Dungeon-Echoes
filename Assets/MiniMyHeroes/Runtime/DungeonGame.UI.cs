@@ -39,7 +39,7 @@ namespace MiniMyHeroes {
             GUI.enabled=wasEnabled;
             if(!ReadyToPlay)DrawWarmProgress(407);
             else GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
-            GUI.Label(new Rect(0,472,960,25),"v0.8  —  The Guardian Ascendant",center);
+            GUI.Label(new Rect(0,472,960,25),"v0.8.1  —  The Guardian Ascendant",center);
         }
         void DrawWarmProgress(float y){
             float progress=.90f*artWarmProgress+.10f*Mathf.Clamp01(previews.Count/3f);

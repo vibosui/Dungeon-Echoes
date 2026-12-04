@@ -29,6 +29,7 @@ namespace MiniMyHeroes {
                 var job=EnemyArt.PrewarmGuardian(e);
                 while(job.MoveNext()){artWarmProgress=++warmed/(float)total;yield return null;}
             }
+            var spells=BossSpellArt.Prewarm();while(spells.MoveNext())yield return null;
             artWarmProgress=1;elementalArtReady=true;
         }
         void BeginCrystalPreparation() {
