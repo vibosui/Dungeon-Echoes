@@ -10,7 +10,7 @@ namespace MiniMyHeroes {
             private set;
         }
         public enum State {
-            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu, Awakening, Reclaim, Loading
+            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu, Awakening, Reclaim, Loading, ShrineBlessing
         }
         public State Current {
             get;
@@ -152,7 +152,7 @@ namespace MiniMyHeroes {
             float tilt=Mathf.Clamp(settings.viewTilt,0,55)*Mathf.Deg2Rad;
             float fit=Mathf.Max(half.y*Mathf.Cos(tilt)+2.1f,(half.x+1.6f)/Mathf.Max(.1f,cam.aspect));
             float normalSize=Mathf.Max(5.9f,fit);
-            cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,Mathf.Lerp(normalSize,Mathf.Min(normalSize,3.1f),IntroWeight),1-Mathf.Exp(-9*Time.deltaTime));
+            cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,Mathf.Lerp(normalSize,Mathf.Min(normalSize,Current==State.ShrineBlessing?3.5f:3.1f),Current==State.ShrineBlessing?ShrineWeight:IntroWeight),1-Mathf.Exp(-9*Time.deltaTime));
             PositionCamera();
             TickPresentation(Time.deltaTime);
             feedback.Tick(Time.deltaTime);
@@ -166,7 +166,8 @@ namespace MiniMyHeroes {
             if(GameInput.Restart) {
                 Restart();
                 return;
-            }if(IsCinematic) {
+            }if(Current==State.ShrineBlessing){TickShrine(Time.unscaledDeltaTime);return;}
+            if(IsCinematic) {
                 TickCinematic(Time.deltaTime);
                 return;
             }if(Current==State.Choice) {
@@ -182,10 +183,8 @@ namespace MiniMyHeroes {
             runTime+=dt;
             Player.Tick(dt);
             if(Current!=State.Combat)return;
-            if(InRespite&&!ShrineUsed&&Vector2.Distance(Player.transform.position,DungeonLayout.ShrinePosition)<1.25f) {
-                ShrineUsed=true; Player.RestoreAtShrine(); layout.ConsumeShrine(); Sound("shrine");
-                Pulse(DungeonLayout.ShrinePosition,new Color(.35f,1,.72f,.9f),3.1f);
-                StatusText(Player.transform.position,"SANTUÁRIO  ·  VIDA E RECARGAS RESTAURADAS",new Color(.48f,1,.75f));
+            if(InRespite&&!ShrineUsed&&Vector2.Distance(Player.transform.position,DungeonLayout.ShrinePosition)<1.75f) {
+                BeginShrineBlessing();return;
             }
             // The next encounter starts only after the player physically crosses the corridor.
             if(exitOpen && DungeonLayout.Progress(Room,(Vector2)Player.transform.position)>=DungeonLayout.EntryProgress(Room)-.001f) {

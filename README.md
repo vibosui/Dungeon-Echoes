@@ -43,7 +43,7 @@ Validar a versão candidata v1.0 no Unity e no build Windows, conferir os crédi
    ```bash
    git clone https://github.com/vibosui/Dungeon-Echoes.git
    cd Dungeon-Echoes
-   git switch --track origin/dev/v1.0
+   git switch main
    git lfs pull
    ```
 
@@ -196,4 +196,8 @@ Prisão Glacial: formações de gelo com sete prismas facetados por sprite, név
 
 ### Entrega e dependências locais
 
-A branch `dev/v1.0` é a candidata de entrega. Os arquivos externos de áudio importados no computador do desenvolvedor ainda não estão presentes no repositório remoto; incluir os originais efetivamente utilizados com suas licenças (ver SFX.md), evitando publicar arquivos desnecessários. Quem clonar sem esses arquivos terá os efeitos sintetizados de fallback e ausência das músicas externas. O vídeo final e o build Windows serão produzidos localmente. Não confundir vídeos antigos com a versão final.
+A versão de entrega é mantida na `main`. Os áudios foram incluídos no commit `611a8e5`; consulte SFX.md para atribuições e licenças. Quem clonar sem esses arquivos terá os efeitos sintetizados de fallback e ausência das músicas externas. O vídeo final e o build Windows serão produzidos localmente. Não confundir vídeos antigos com a versão final.
+
+## v1.0 — acabamento final do santuário e créditos
+
+Créditos agendados ao vencer, iniciando automaticamente após 3 s em tempo real, com título imediatamente visível e opções de pular/rever. A cronologia informa intervalos aproximados entre marcos registrados no Git (não horas trabalhadas), documentados em DEVELOPMENT_TIMELINE.md. A v0.2 não possui commit separado; o intervalo até v0.2.1 reúne ambas. O santuário apresenta uma cinemática de 4,8 s, cura única e câmera dedicada. A trilha Col Legno ganha destaque na antecâmara (0,72 nominal, ambiente 0,12); não foi adicionada música nova. A base da estátua tem colisão planar, mantendo passagem pelas laterais. Sem alteração nos ataques, dano ou dificuldade. Compilação e build deste patch devem ser validados localmente.

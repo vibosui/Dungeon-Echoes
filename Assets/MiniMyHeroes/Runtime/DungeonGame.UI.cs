@@ -59,6 +59,7 @@ namespace MiniMyHeroes {
             }
             if(Current==State.Loading){DungeonHud.Fill(new Rect(0,0,960,540),new Color(.025f,.035f,.06f,.98f));GUI.Label(new Rect(0,205,960,42),"PREPARANDO O SANTUÁRIO...",center);DrawWarmProgress(275);GUI.matrix=old;return;}
             if(Current==State.Combat)feedback.Draw(cam,scale,settings.showEnemyHealth,enemies);
+            if(Current==State.ShrineBlessing){DrawShrineBlessing();GUI.matrix=old;return;}
             if(IsCinematic) {
                 DrawBossIntro();GUI.matrix=old;return;
             }

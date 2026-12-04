@@ -4,7 +4,7 @@ namespace MiniMyHeroes {
     public sealed partial class DungeonGame {
         void Advance() {
             ClearCombatEffects();
-            if(Room==RoomCount) { Current=State.Won; Sound("victory"); return; }
+            if(Room==RoomCount) { Current=State.Won; ScheduleVictoryCredits(); Sound("victory"); return; }
             if(Room==2) {
                 Current=State.Choice;
                 ShowArtifact();

@@ -85,7 +85,7 @@ namespace MiniMyHeroes {
             moveVelocity=Vector2.MoveTowards(moveVelocity,move*speed,dt*(move.sqrMagnitude>.01f?45:65));
             bool moving=moveVelocity.sqrMagnitude>.04f;
             if(moving){stepClock-=dt;if(stepClock<=0){stepClock=.32f;game.Sound("step");}}else stepClock=0;
-            transform.position=game.ClampPosition((Vector2)transform.position+moveVelocity*dt,.4f);
+            transform.position=game.ClampPlayerPosition((Vector2)transform.position+moveVelocity*dt,.4f);
             if(Mathf.Abs(move.x)>.01f)visual.flipX=move.x<0;
             animationClock+=dt;
             attackPose=Mathf.Max(0,attackPose-dt);

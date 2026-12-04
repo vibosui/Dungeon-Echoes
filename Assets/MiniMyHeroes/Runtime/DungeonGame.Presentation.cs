@@ -36,11 +36,11 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){ResetCredits();phase.Reset();impactUntil=impactStrength=nextImpactShake=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
+        void ResetPresentation(){ResetCredits();ResetShrine();phase.Reset();impactUntil=impactStrength=nextImpactShake=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt); TickCredits(Time.unscaledDeltaTime);
-            if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt,creditsActive);
+            if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt,creditsActive,Current==State.ShrineBlessing||(Current==State.Combat&&InRespite));
         }
         public void BossHit(float amount)=>BossHit(amount,StolenElement);
         public void BossHit(float amount,Element element) {
@@ -103,7 +103,7 @@ namespace MiniMyHeroes {
             GUI.Label(new Rect(0,195,960,30),"Dano total: "+totalDamage.ToString("0")+"   |   Cristal: "+(selectedElement==Element.None?Player.Element:selectedElement),center);
             if(GUI.Button(new Rect(275,265,195,54),"Nova jornada",button))Restart();
             if(GUI.Button(new Rect(490,265,195,54),"Menu",button))ShowMenu();
-            if(won&&GUI.Button(new Rect(355,323,250,35),creditsPlayed?"Rever créditos":"Ver créditos",button))StartCredits();
+            if(won&&GUI.Button(new Rect(355,323,250,35),creditsPlayed?"Rever créditos":"Ver créditos agora",button))StartCredits();
             var credits=new GUIStyle(small){alignment=TextAnchor.MiddleCenter};
             GUI.Label(new Rect(0,363,960,35),"DUNGEON ECHOES  ·  Projeto acadêmico",center);
             GUI.Label(new Rect(0,398,960,84),"Unity & Blender\nMúsica: Paul Wortmann · Vehicle · Emma_MA (CC0)\nVozes: Welvyn Z Porter (CC0) · VoiceBosch (CC BY-SA 4.0)\nModelos elementais personalizados · Arte e efeitos procedurais",credits);
