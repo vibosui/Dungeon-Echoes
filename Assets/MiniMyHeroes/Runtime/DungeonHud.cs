@@ -50,6 +50,7 @@ namespace MiniMyHeroes {
                 Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
             }
             DrawMap(g);
+            Text(new Rect(817,225,131,20),g.DifficultyName,center,gold);
             if(g.TransitionRemaining>0) {
                 float alpha=Mathf.Min(1,g.TransitionRemaining*2);
                 Fill(new Rect(305,122,350,45),new Color(.035f,.045f,.065f,.80f*alpha));

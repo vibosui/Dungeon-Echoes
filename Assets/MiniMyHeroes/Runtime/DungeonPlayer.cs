@@ -35,6 +35,7 @@ namespace MiniMyHeroes {
         public float FuryRemaining { get; private set; }
         float furyEffectClock;
         int comboHits;
+        float attackPose;
         public AttackUpgrade Upgrade { get; private set; }
         public int XP { get; private set; }
         public int Level => Upgrade==AttackUpgrade.None?1:2;
@@ -78,7 +79,8 @@ namespace MiniMyHeroes {
             transform.position=game.ClampPosition((Vector2)transform.position+move*speed*dt,.4f);
             if(Mathf.Abs(move.x)>.01f)visual.flipX=move.x<0;
             animationClock+=dt;
-            visual.sprite=WarriorArt.Frame(moving,Mathf.FloorToInt(animationClock*(moving?9:2.5f)));
+            attackPose=Mathf.Max(0,attackPose-dt);
+            visual.sprite=attackPose>0?WarriorArt.Attack(attackPose>.09f?0:1):WarriorArt.Frame(moving,Mathf.FloorToInt(animationClock*(moving?9:2.5f)));
             float cooldownDt=dt+(HasteBuff>0?Mathf.Min(dt,HasteBuff)*s.hasteOrbBonus:0);
             SpeedBuff=Mathf.Max(0,SpeedBuff-dt);
             HasteBuff=Mathf.Max(0,HasteBuff-dt);
@@ -113,6 +115,7 @@ namespace MiniMyHeroes {
             if(comboHits>0) {
                 nextCombo-=dt;
                 if(nextCombo<=0) {
+                    attackPose=.18f;visual.flipX=Aim.x<0;
                     game.Strike(this,true);
                     comboHits--;
                     nextCombo=s.comboInterval;
@@ -120,6 +123,7 @@ namespace MiniMyHeroes {
             }
             else if(GameInput.Basic && BasicReady<=0) {
                 BasicReady=game.BasicCadence;
+                attackPose=.18f;visual.flipX=Aim.x<0;
                 game.Strike(this,false);
             }
         }
@@ -139,7 +143,7 @@ namespace MiniMyHeroes {
         }
         public void Hurt(float amount) {
             if(invulnerable>0 || Health<=0)return;
-            float applied=Mathf.Min(Health,Mathf.Max(0,amount));
+            float applied=Mathf.Min(Health,Mathf.Max(0,amount*game.EnemyDamageFactor));
             Health-=applied;
             if(applied>0)game.Feedback(transform.position,applied,FeedbackKind.PlayerDamage,.7f);
             invulnerable=s.invulnerability;

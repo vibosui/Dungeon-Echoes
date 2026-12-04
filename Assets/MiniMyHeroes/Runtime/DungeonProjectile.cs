@@ -11,7 +11,14 @@ namespace MiniMyHeroes {
             damage=dmg;
             radius=boss ? .17f:.12f;
             Color tint=boss?new Color(1,.29f,.48f):new Color(1,.77f,.31f);
-            DungeonVisuals.Bullet(transform,velocity.normalized,radius,tint);
+            if(boss)DungeonVisuals.Bullet(transform,velocity.normalized,radius,tint);
+            else {
+                var arrow=new GameObject("Fletched arrow");
+                arrow.transform.SetParent(transform,false);
+                PrototypeArt.Visual(arrow,EnemyArt.Arrow,Color.white,Vector2.one*.66f,114);
+                arrow.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg);
+                arrow.transform.localPosition=Vector3.back*.12f;
+            }
         }
         public bool Tick(float dt) {
             Vector2 old=transform.position, pos=old+velocity*dt;

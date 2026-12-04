@@ -30,8 +30,8 @@ namespace MiniMyHeroes {
         public static float EntryProgress(int room)=>Vector2.Distance(Center(room),Center(room+1))-Extent(room+1,Direction(room))+.95f;
         public static float RespiteStart=>9f;
         public static float RespiteEnd=>17f;
-        public static Vector2 ShrinePosition=>Center(4)+Direction(4)*15.2f+new Vector2(-2.15f,0);
-        SpriteRenderer shrineGlow,shrineSigil;
+        public static Vector2 ShrinePosition=>Center(4)+Direction(4)*((RespiteStart+RespiteEnd)*.5f);
+        SpriteRenderer shrineGlow,shrineSigil,shrineAngel;
         public void ConsumeShrine(){if(shrineGlow!=null)shrineGlow.color=new Color(.24f,.39f,.35f,.15f);if(shrineSigil!=null)shrineSigil.color=new Color(.36f,.48f,.44f,.25f);}
         public static float PassageHalf(int room,float progress)=>room==4&&progress>=RespiteStart&&progress<=RespiteEnd?3.6f:CorridorHalf;
         public bool PassageReady(int room)=>room>=1&&room<5&&exits[room-1].openness>=.99f&&entries[room].openness>=.99f;
@@ -229,10 +229,11 @@ namespace MiniMyHeroes {
                 Seal(group,rest,2.35f,new Color(.60f,.84f,1),24);
                 Vector2 shrine=ShrinePosition;
                 Color stone=new Color(.53f,.65f,.67f);
-                Box(group,"Rest statue plinth",shrine,Vector2.one*.96f,.28f,stone,8,room);
-                Box(group,"Rest statue robes",shrine,new Vector2(.58f,.53f),.86f,stone,12,room,false,.28f);
-                Box(group,"Rest statue shoulders",shrine,new Vector2(.84f,.38f),.22f,stone,16,room,false,1.0f);
-                Box(group,"Rest statue head",shrine,Vector2.one*.36f,.36f,stone,20,room,false,1.2f);
+                Box(group,"Marble sanctuary base",shrine,Vector2.one*1.72f,.18f,stone*.72f,8,room);
+                Box(group,"Carved marble pedestal",shrine,Vector2.one*1.15f,.34f,stone,12,room,false,.18f);
+                Box(group,"Marble cornice",shrine,Vector2.one*1.36f,.12f,new Color(.74f,.80f,.78f),16,room,false,.52f);
+                shrineAngel=Flat(group,"Winged goddess — carved marble",shrine,Vector2.one*2.75f,EnemyArt.Angel,Color.white,95);
+                shrineAngel.transform.position=(Vector3)shrine+Vector3.back*.52f;
                 shrineGlow=DungeonVisuals.Glow(group,shrine,new Color(.32f,1,.70f,.48f),2.75f,-10);
                 shrineSigil=Flat(group,"Healing seal",shrine,Vector2.one*2.25f,DungeonVisuals.Ring,new Color(.50f,1,.80f,.90f),-7);
                 var cross=Flat(group,"Healing cross",shrine,Vector2.one*.58f,EnemyArt.HealingCross,new Color(.65f,1,.82f),143);
@@ -260,6 +261,11 @@ namespace MiniMyHeroes {
         }
         public void Tick(float dt,Vector2 player,int room,DungeonSettings s) {
             for(int i=0;i<5;i++){MoveGate(entries[i],dt);MoveGate(exits[i],dt);}
+            if(shrineAngel!=null&&Camera.main!=null) {
+                shrineAngel.transform.rotation=Camera.main.transform.rotation;
+                shrineAngel.transform.position=(Vector3)ShrinePosition+Camera.main.transform.up*1.33f+Vector3.back*.52f;
+                shrineAngel.sortingOrder=player.y<ShrinePosition.y?90:118;
+            }
             foreach(var v in foreground) {
                 float dist=Vector2.Distance(v.pos,player);
                 float target=(v.room==room||v.room==room-1)&&dist<2.2f?Mathf.Lerp(.18f,1,Mathf.InverseLerp(.55f,2.2f,dist)):1;

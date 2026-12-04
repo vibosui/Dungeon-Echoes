@@ -10,7 +10,7 @@ namespace MiniMyHeroes {
             private set;
         }
         public enum State {
-            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro
+            Combat, Choice, UpgradeChoice, Won, Lost, BossIntro, Menu
         }
         public State Current {
             get;
@@ -47,6 +47,15 @@ namespace MiniMyHeroes {
         public float BossIntroRemaining {get;private set;}
         public const string BossName="MALAK — O GUARDIÃO DO SANTUÁRIO";
         DungeonEnemy boss;
+        public int Difficulty {get;private set;}
+        public string DifficultyName=>Difficulty==2?"PESADELO":Difficulty==1?"DIFÍCIL":"NORMAL";
+        public float EnemyHealthFactor=>Difficulty==2?1.85f:Difficulty==1?1.38f:1f;
+        public float EnemyDamageFactor=>Difficulty==2?1.60f:Difficulty==1?1.25f:1f;
+        public float EnemySpeedFactor=>Difficulty==2?1.22f:Difficulty==1?1.10f:1f;
+        public float ProjectileSpeedFactor=>Difficulty==2?1.32f:Difficulty==1?1.15f:1f;
+        public float EnemyIntervalFactor=>Difficulty==2?.68f:Difficulty==1?.83f:1f;
+        void StartDifficulty(int index) { Difficulty=Mathf.Clamp(index,0,2);Restart(); }
+        void ShowMenu() { Current=State.Menu; }
         float IntroWeight {
             get {
                 if(Current!=State.BossIntro)return 0;
@@ -85,7 +94,7 @@ namespace MiniMyHeroes {
             cam.orthographic=true;
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
-            Restart();
+            Restart(); ShowMenu();
         }
         void Restart() {
             if(arena!=null) {
@@ -137,6 +146,10 @@ namespace MiniMyHeroes {
             feedback.Tick(Time.deltaTime);
             TransitionRemaining=Mathf.Max(0,TransitionRemaining-Time.deltaTime);
             if(layout!=null&&Player!=null)layout.Tick(Time.deltaTime,Player.transform.position,Room,settings);
+            if(Current==State.Menu) {
+                int c=GameInput.Choice;if(c>=1&&c<=3)StartDifficulty(c-1);
+                return;
+            }
             if(GameInput.Restart) {
                 Restart();
                 return;
@@ -404,7 +417,7 @@ namespace MiniMyHeroes {
             g.transform.SetParent(actors,false);
             g.transform.position=p;
             var projectile=g.AddComponent<DungeonProjectile>();
-            projectile.Init(this,dir,speed,damage,boss);
+            projectile.Init(this,dir,speed*ProjectileSpeedFactor,damage,boss);
             bullets.Add(projectile);
         }
         public float BasicCadence => settings.basicCooldown*(NextBasicStage==2?1.22f:.89f);
@@ -557,6 +570,27 @@ namespace MiniMyHeroes {
                 fontSize=18,wordWrap=true
             };
         }
+        void DrawMenu() {
+            DungeonHud.Fill(new Rect(0,0,960,540),new Color(.025f,.035f,.06f,.94f));
+            DungeonHud.Fill(new Rect(90,95,780,2),new Color(.78f,.60f,.32f,.8f));
+            var large=new GUIStyle(center){fontSize=43};
+            large.normal.textColor=new Color(1,.83f,.54f);
+            GUI.Label(new Rect(0,35,960,65),"DUNGEON ECHOES",large);
+            GUI.Label(new Rect(0,110,960,42),"ESCOLHA SUA DIFICULDADE",center);
+            string[] names={"1  ·  NORMAL","2  ·  DIFÍCIL","3  ·  PESADELO"};
+            string[] descriptions={"Experiência original\nHP e dano padrão","Inimigos implacáveis\n+38% HP  ·  +25% dano","O verdadeiro desafio\n+85% HP  ·  +60% dano"};
+            Color[] accents={new Color(.40f,.75f,.65f),new Color(.92f,.65f,.32f),new Color(.92f,.29f,.43f)};
+            for(int i=0;i<3;i++) {
+                float x=95+i*260;
+                DungeonHud.Fill(new Rect(x,182,250,190),new Color(.09f,.12f,.18f,.98f));
+                DungeonHud.Fill(new Rect(x,182,250,3),accents[i]);
+                var heading=new GUIStyle(center);heading.normal.textColor=accents[i];
+                GUI.Label(new Rect(x,195,250,45),names[i],heading);
+                if(GUI.Button(new Rect(x+14,248,222,104),descriptions[i],button))StartDifficulty(i);
+            }
+            GUI.Label(new Rect(0,412,960,35),"WASD  ·  Mouse  ·  Q Fúria  ·  E Combo",center);
+            GUI.Label(new Rect(0,472,960,25),"v0.6.1  —  Guardian's Fury",center);
+        }
         void DrawBossIntro() {
             float a=Mathf.Clamp01(IntroWeight*1.5f);
             DungeonHud.Fill(new Rect(0,0,960,540),new Color(.16f,.015f,.035f,.10f*a));
@@ -581,6 +615,9 @@ namespace MiniMyHeroes {
             float scale=Mathf.Min(Screen.width/960f,Screen.height/540f);
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*scale)/2,(Screen.height-540*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
+            if(Current==State.Menu) {
+                DrawMenu();GUI.matrix=old;return;
+            }
             if(Current==State.Combat)feedback.Draw(cam,scale,settings.showEnemyHealth,enemies);
             if(Current==State.BossIntro) {
                 DrawBossIntro();GUI.matrix=old;return;
@@ -606,7 +643,8 @@ namespace MiniMyHeroes {
             if(Current==State.Won||Current==State.Lost) {
                 GUI.Box(new Rect(270,170,420,200),"");
                 GUI.Label(new Rect(280,188,400,60),Current==State.Won?"MASMORRA CONCLUÍDA!":"VOCÊ FOI DERROTADO",center);
-                if(GUI.Button(new Rect(365,280,230,60),"Jogar novamente",button))Restart();
+                if(GUI.Button(new Rect(290,280,180,60),"Jogar novamente",button))Restart();
+                if(GUI.Button(new Rect(490,280,180,60),"Menu inicial",button))ShowMenu();
             }GUI.matrix=old;
         }
     }
