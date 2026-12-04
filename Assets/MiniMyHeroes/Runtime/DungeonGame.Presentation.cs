@@ -7,10 +7,11 @@ namespace MiniMyHeroes {
         float cinematicDuration,voiceAt,cinematicBurst,runTime,totalDamage;
         int kills,spoken;
         bool transformed;
-        float impactUntil,impactStrength;
+        float impactUntil,impactStrength,nextImpactShake;
         public void PunchFeedback(bool heavy){
             float now=Time.unscaledTime;
-            if(now>=impactUntil||heavy){impactUntil=now+.12f;impactStrength=heavy?.095f:.035f;}
+            // Do not extend an active shake on repeated hits. Audio remains independent.
+            if(now>=impactUntil&&now>=nextImpactShake){impactUntil=now+.075f;impactStrength=heavy?.035f:.012f;nextImpactShake=now+.18f;}
             if(audio!=null)audio.HitWeight(heavy);
         }
         string cinematicLine="";
@@ -34,7 +35,7 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){phase.Reset();impactUntil=impactStrength=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
+        void ResetPresentation(){phase.Reset();impactUntil=impactStrength=nextImpactShake=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt);
