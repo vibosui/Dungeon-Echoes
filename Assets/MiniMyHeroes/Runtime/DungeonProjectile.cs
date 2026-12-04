@@ -4,6 +4,7 @@ namespace MiniMyHeroes {
         DungeonGame game;
         Vector2 velocity;
         float damage,life=7,radius;
+        public float Radius=>radius;
         public void Init(DungeonGame g,Vector2 direction,float speed,float dmg,bool boss) {
             game=g;
             velocity=direction.normalized*speed;

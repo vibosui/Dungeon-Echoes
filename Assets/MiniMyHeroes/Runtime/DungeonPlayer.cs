@@ -12,7 +12,7 @@ namespace MiniMyHeroes {
             get;
             private set;
         }
-        public float HealReady {
+        public float FuryReady {
             get;
             private set;
         }
@@ -31,14 +31,34 @@ namespace MiniMyHeroes {
         float invulnerable, nextCombo, animationClock;
         public float SpeedBuff { get; private set; }
         public float HasteBuff { get; private set; }
-        public float MaxHealth => s.playerHealth;
+        public float MaxHealth => s.playerHealth+(Level==2?Mathf.Max(0,s.levelHealthBonus):0);
+        public float FuryRemaining { get; private set; }
+        float furyEffectClock;
         int comboHits;
         public AttackUpgrade Upgrade { get; private set; }
         public int XP { get; private set; }
         public int Level => Upgrade==AttackUpgrade.None?1:2;
         public int XPGoal => Mathf.Max(1, (s.firstWaveMelee+3*s.secondWaveMelee)*Mathf.Max(1,s.meleeXP)+(s.firstWaveShooters+3*s.secondWaveShooters)*Mathf.Max(1,s.shooterXP));
         public void GainXP(int amount) { if(Level==1)XP=Mathf.Min(XPGoal,XP+Mathf.Max(0,amount)); }
-        public void SelectUpgrade(AttackUpgrade upgrade) { Upgrade=upgrade; XP=XPGoal; }
+        public void SelectUpgrade(AttackUpgrade upgrade) {
+            if(Upgrade!=AttackUpgrade.None||upgrade==AttackUpgrade.None)return;
+            float previous=MaxHealth;
+            Upgrade=upgrade; XP=XPGoal;
+            float gained=MaxHealth-previous;
+            Health=Mathf.Min(MaxHealth,Health+gained);
+            game.StatusText(transform.position,"NÍVEL 2  ·  +"+gained.ToString("0")+" HP MÁX.",new Color(.76f,.59f,1));
+        }
+        public void RestoreAtShrine() {
+            Recover(1);
+            BasicReady=FuryReady=ComboReady=0;
+            comboHits=0; nextCombo=0;
+        }
+        public void Leech(float damage) {
+            if(FuryRemaining<=0||damage<=0||Health<=0)return;
+            float before=Health;
+            Health=Mathf.Min(MaxHealth,Health+damage*Mathf.Clamp01(s.furyLifesteal));
+            if(Health>before)game.Feedback(transform.position,Health-before,FeedbackKind.Heal,.65f);
+        }
         public void Init(DungeonGame g) {
             game=g;
             s=g.settings;
@@ -68,12 +88,21 @@ namespace MiniMyHeroes {
             invulnerable=Mathf.Max(0,invulnerable-dt);
             visual.color=invulnerable>0 && Mathf.FloorToInt(invulnerable*20)%2==0 ? new Color(1,1,1,.4f):Color.white;
             BasicReady=Mathf.Max(0,BasicReady-dt);
-            HealReady=Mathf.Max(0,HealReady-cooldownDt);
+            FuryReady=Mathf.Max(0,FuryReady-cooldownDt);
+            FuryRemaining=Mathf.Max(0,FuryRemaining-dt);
             ComboReady=Mathf.Max(0,ComboReady-cooldownDt);
-            if(GameInput.Heal && HealReady<=0 && Health<s.playerHealth) {
-                Recover(s.healFraction);
-                HealReady=s.healCooldown;
-                game.Pulse(transform.position,new Color(.3f,1,.5f,.6f),1.7f);
+            if(GameInput.Heal && FuryReady<=0) {
+                FuryRemaining=Mathf.Max(.1f,s.furyDuration);
+                FuryReady=Mathf.Max(.1f,s.furyCooldown);
+                game.StatusText(transform.position,"FÚRIA",new Color(1,.25f,.39f));
+                game.Pulse(transform.position,new Color(1,.18f,.32f,.7f),1.9f);
+            }
+            if(FuryRemaining>0) {
+                furyEffectClock-=dt;
+                if(furyEffectClock<=0) {
+                    furyEffectClock=.24f;
+                    game.Pulse(transform.position,new Color(1,.18f,.32f,.40f),1.45f);
+                }
             }
             if(GameInput.Combo && ComboReady<=0 && comboHits==0) {
                 ComboReady=s.comboCooldown;

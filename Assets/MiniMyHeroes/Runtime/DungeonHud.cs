@@ -34,14 +34,18 @@ namespace MiniMyHeroes {
             Text(new Rect(728,31,214,19),"Artefato: "+(p.Element==Element.None?"Nenhum":p.Element==Element.Fire?"Fogo":p.Element==Element.Ice?"Gelo":"Raio"),label,muted);
             Text(new Rect(728,50,214,19),"Ataque: "+(p.Upgrade==AttackUpgrade.Wide?"Amplo":p.Upgrade==AttackUpgrade.Energy?"Energia":"Normal"),label,gold);
             Skill(12,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.71f,.85f,1));
-            Skill(135,"Q","CURA",p.HealReady,s.healCooldown,new Color(.34f,1,.48f));
+            Skill(135,"Q","FÚRIA",p.FuryReady,s.furyCooldown,new Color(1,.36f,.48f));
+            if(p.FuryRemaining>0) {
+                Bar(new Rect(139,467,109,7),p.FuryRemaining/Mathf.Max(.1f,s.furyDuration),new Color(1,.22f,.37f));
+                Text(new Rect(390,489,300,22),"FÚRIA  ·  "+p.FuryRemaining.ToString("0.0")+"s  ·  "+(s.furyLifesteal*100).ToString("0")+"% roubo de vida",label,new Color(1,.45f,.56f));
+            }
             Skill(258,"E / RMB","COMBO",p.ComboReady,s.comboCooldown,gold);
             Text(new Rect(12,525,460,14),"WASD: mover  ·  Mouse: mirar  ·  R: reiniciar",tiny,muted);
             float y=478;
             if(p.SpeedBuff>0) { Text(new Rect(720,y,228,22),"VELOCIDADE  +"+(s.speedOrbBonus*100).ToString("0")+"%  ·  "+p.SpeedBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Speed)); y+=22; }
             if(p.HasteBuff>0) Text(new Rect(720,y,228,22),"RECARGA  +"+(s.hasteOrbBonus*100).ToString("0")+"%  ·  "+p.HasteBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Haste));
             foreach(var e in enemies)if(e!=null&&e.Kind==EnemyKind.Boss) {
-                Panel(new Rect(316,8,328,55)); Text(new Rect(316,11,328,21),"GUARDIÃO DO SANTUÁRIO",center,gold);
+                Panel(new Rect(316,8,328,55)); Text(new Rect(316,11,328,21),DungeonGame.BossName,center,gold);
                 Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,new Color(.83f,.25f,.39f));
                 Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
             }
@@ -52,7 +56,7 @@ namespace MiniMyHeroes {
                 Text(new Rect(305,125,350,35),g.RoomTitle,center,new Color(gold.r,gold.g,gold.b,alpha));
             }
             Text(new Rect(12,455,350,20),"SEQUÊNCIA  "+(g.NextBasicStage+1)+" / 3  ·  "+(g.NextBasicStage==0?"CORTE":g.NextBasicStage==1?"VARREDURA":"ESTOCADA"),label,gold);
-            if(g.Current==DungeonGame.State.Combat&&g.InRespite) Text(new Rect(305,94,350,23),"ANTECÂMARA  ·  Prepare-se para o guardião",center,gold);
+            if(g.Current==DungeonGame.State.Combat&&g.InRespite) Text(new Rect(220,94,520,23),g.ShrineUsed?"SANTUÁRIO UTILIZADO  ·  Boa sorte!":"SANTUÁRIO  ·  Aproxime-se da estátua para restaurar HP e recargas",center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(305,94,350,23),g.PassageReady?"PORTA ABERTA  ·  Siga para "+g.ExitLabel:"ABRINDO O PORTÃO…",center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,94,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
         }

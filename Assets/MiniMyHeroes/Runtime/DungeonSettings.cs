@@ -25,9 +25,18 @@ namespace MiniMyHeroes {
         [Min(.2f)] public float comboResetWindow=1.05f;
         [Header("Impact")]
         [Min(0)] public float hitStagger=.035f, hitKnockback=.24f;
-        [Header("Heal")]
-        [Range(0,1)] public float healFraction = .25f;
-        [Min(.1f)] public float healCooldown = 20;
+        [Header("Fury (Q)")]
+        [Min(.1f)] public float furyDuration=6f, furyCooldown=20f;
+        [Range(0,1)] public float furyLifesteal=.25f;
+        [Min(0)] public float levelHealthBonus=20f;
+        [Header("Encounter scaling")]
+        [Range(0,.5f)] public float roomHealthStep=.16f;
+        [Range(.1f,1f)] public float energyBalanceFactor=.80f;
+        [Header("Guardian — special attacks")]
+        [Min(.5f)] public float bossIntroDuration=3.2f;
+        [Min(.3f)] public float bossLeapWarning=1.1f;
+        [Min(.3f)] public float bossLeapRadius=1.85f;
+        [Min(0)] public float bossLeapDamage=23f;
         [Header("Triple combo")]
         [Min(0)] public float comboFlatDamage = 12;
         [Range(0,1)] public float comboMaxHealthFraction = .03f;
