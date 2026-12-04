@@ -7,6 +7,12 @@ namespace MiniMyHeroes {
         float cinematicDuration,voiceAt,cinematicBurst,runTime,totalDamage;
         int kills,spoken;
         bool transformed;
+        float impactUntil,impactStrength;
+        public void PunchFeedback(bool heavy){
+            float now=Time.unscaledTime;
+            if(now>=impactUntil||heavy){impactUntil=now+.12f;impactStrength=heavy?.095f:.035f;}
+            if(audio!=null)audio.HitWeight(heavy);
+        }
         string cinematicLine="";
         int lastIntro=-1,lastTheft=-1,lastTaunt=-1;
         float nextTaunt;
@@ -28,7 +34,7 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){phase.Reset();nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
+        void ResetPresentation(){phase.Reset();impactUntil=impactStrength=0;nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt);
@@ -96,7 +102,7 @@ namespace MiniMyHeroes {
             if(Player.Health<old&&Player.Health>0&&element!=Element.None){Player.EnemyElement(element);ElementalVfx.Impact(effects,Player.transform.position,element,false);}
         }
         public void BossImpact(Vector2 pos,float radius) {
-            Sound("slam");DungeonVisuals.Burst(effects,pos,StolenElement==Element.None?new Color(1,.46f,.22f,.8f):ElementalVfx.Tint(StolenElement),radius*2,.85f,true);
+            Sound("slam");PunchFeedback(true);DungeonVisuals.Burst(effects,pos,StolenElement==Element.None?new Color(1,.46f,.22f,.8f):ElementalVfx.Tint(StolenElement),radius*2,.85f,true);
             if(StolenElement!=Element.None)ElementalVfx.Impact(effects,pos,StolenElement,true);
         }
         public void BossTrail(Vector2 pos,Vector2 direction) {

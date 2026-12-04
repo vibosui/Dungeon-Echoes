@@ -28,9 +28,14 @@ namespace MiniMyHeroes {
         bool dashHit;
         float trailAt;
         public void CancelPattern(){windup=leapTime=specialTime=0;airborne=false;specialAttack=0;attackTimer=.9f;if(warning!=null){Destroy(warning);warning=null;}}
+        GuardianAscension ascension;
+        float recoilTime;
+        Vector2 recoilDirection;
         public void CinematicPose(float time,bool awakened,bool beckon){
             int pose=beckon?Mathf.Clamp(Mathf.FloorToInt(time*5)%4,0,3):0;
-            visual.sprite=EnemyArt.Guardian(false,0,pose,awakened?game.StolenElement:Element.None);
+            Element form=awakened?game.StolenElement:Element.None;
+            visual.sprite=EnemyArt.Guardian(false,0,pose,form);
+            if(ascension!=null)ascension.SetForm(form);
             DungeonVisuals.Pose(visual,game.ActorRotation,.87f+Mathf.Sin(time*8)*.04f);
             visual.transform.localScale=Vector3.one*(2.65f*(1+.025f*Mathf.Sin(time*12)));
         }
@@ -45,6 +50,7 @@ namespace MiniMyHeroes {
         Vector2 attackDirection;
         Vector2 push;
         public void Impact(Vector2 direction) {
+            recoilTime=.12f;recoilDirection=direction;
             if(Kind==EnemyKind.Boss)return;
             stagger=Mathf.Max(stagger,s.hitStagger);
             push=direction*Mathf.Max(0,s.hitKnockback)*14f;
@@ -61,12 +67,15 @@ namespace MiniMyHeroes {
             Color c=Color.white;
             float size=kind==EnemyKind.Boss?2.65f:.95f;
             visual=DungeonVisuals.Actor(transform,EnemyArt.Frame(kind,false,0),c,size,size*.43f,game.ActorRotation);
+            if(kind==EnemyKind.Boss)ascension=GuardianAscension.Create(transform,visual.transform);
             attackTimer=Random.Range(.5f,1.1f);
         }
         public void Tick(float dt) {
             if(!Alive)return;
             DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.87f:.41f);
-            if(Kind==EnemyKind.Boss)visual.transform.localScale=Vector3.one*2.65f;
+            if(Kind==EnemyKind.Boss){visual.transform.localScale=Vector3.one*2.65f;ascension.SetForm(game.StolenElement);}
+            recoilTime=Mathf.Max(0,recoilTime-dt);
+            if(recoilTime>0){float k=Mathf.Sin(recoilTime/.12f*Mathf.PI);visual.transform.position+=(Vector3)(recoilDirection*k*(Kind==EnemyKind.Boss?.055f:.095f));float size=Kind==EnemyKind.Boss?2.65f:.95f;visual.transform.localScale=new Vector3(size*(1+.07f*k),size*(1-.07f*k),1);}
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
                 burnTime-=applied;
@@ -81,7 +90,7 @@ namespace MiniMyHeroes {
                 ElementalVfx.Status(transform,Radius,burnTime>0?Element.Fire:Element.Ice);
             }
             flashTime=Mathf.Max(0,flashTime-dt);
-            visual.color=flashTime>0?Color.Lerp(new Color(1,.45f,.4f),Color.white,Mathf.Clamp01(flashTime/.10f)):slowTime>0?new Color(.5f,.85f,1):burnTime>0?new Color(1,.65f,.35f):Color.white;
+            visual.color=flashTime>0?Color.Lerp(Color.white,new Color(1,.63f,.50f),Mathf.Clamp01(flashTime/.10f)*.65f):slowTime>0?new Color(.5f,.85f,1):burnTime>0?new Color(1,.65f,.35f):Color.white;
             if(Kind==EnemyKind.Boss&&specialAttack!=0){TickSpecial(dt);return;}
             if(Kind==EnemyKind.Boss&&leapTime>0){TickLeap(dt);return;}
             Vector2 p=transform.position, delta=(Vector2)game.Player.transform.position-p;
@@ -131,7 +140,7 @@ namespace MiniMyHeroes {
                 windup=Kind==EnemyKind.Shooter?.40f:Kind==EnemyKind.Melee?.24f:.26f;
                 float interval=Kind==EnemyKind.Shooter?s.shooterInterval:Kind==EnemyKind.Melee?.80f:s.bossInterval*(Health<MaxHealth*.4f?.7f:1);
                 attackTimer=Mathf.Max(windup+.15f,interval*game.EnemyIntervalFactor);
-                visual.sprite=EnemyArt.Attack(Kind,0);
+                visual.sprite=Kind==EnemyKind.Boss?EnemyArt.Guardian(false,0,0,game.StolenElement):EnemyArt.Attack(Kind,0);
             }
         }
         void BossAttack(Vector2 p,Vector2 dir) {

@@ -299,6 +299,7 @@ namespace MiniMyHeroes {
             if(IsCinematic&&boss!=null)target=Vector2.Lerp(Center,(Vector2)(Current==State.Reclaim?Player.transform.position:boss.transform.position)+Vector2.up*.45f,IntroWeight);
             cameraFocus=Vector2.SmoothDamp(cameraFocus,target,ref cameraVelocity,.18f,32f,Time.deltaTime);
             PositionCamera();
+            if(Current==State.Combat){float k=Mathf.Max(0,impactUntil-Time.unscaledTime)/.12f;float t=Time.unscaledTime*87;cam.transform.position+=cam.transform.right*(Mathf.Sin(t)*impactStrength*k)+cam.transform.up*(Mathf.Cos(t*1.21f)*impactStrength*k*.55f);}
             if(Current==State.Choice)PlacePreviews();
         }
         void ClearBullets() {
@@ -503,11 +504,12 @@ namespace MiniMyHeroes {
         }
         void ApplyDirectHit(DungeonEnemy e,Vector2 origin,float dmg,bool combo,List<DungeonEnemy> direct,Element element) {
             Vector2 pos=e.transform.position;
-            e.Impact((pos-origin).normalized);
             float applied=e.Hurt(dmg);
             if(applied<=0)return;
+            e.Impact((pos-origin).normalized);
+            PunchFeedback(combo);
             Player.Leech(applied); if(!combo)Player.GainImpact(applied); totalDamage+=applied; Sound(element==Element.None?"hit":element.ToString()+"Hit");
-            if(applied>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element),combo,element);
+            if(applied>0)AttackImpact.Play(effects,pos,combo&&element==Element.None?new Color(1,.75f,.35f):ElementColor(element),combo,element,(pos-origin).normalized);
             if(element!=Element.None) {
                 if(e.Alive)e.ApplyElement(element);
                 if(element==Element.Lightning)Chain(e,direct,dmg);

@@ -99,7 +99,7 @@ namespace MiniMyHeroes {
         public static Sprite Guardian(bool moving,int frame,int attack,Element element) {
             if(attack>=0)moving=false;
             int f=attack>=0?0:Mathf.Abs(frame)%(moving?8:4);
-            string key="v071_guardian_"+moving+"_"+f+"_"+attack+"_"+element;
+            string key="v072_guardian_"+moving+"_"+f+"_"+attack+"_"+element;
             if(guardianCache.TryGetValue(key,out var existing)&&existing!=null)return existing;
             var canvas=new GuardianRaster(256);
             DrawGuardian(canvas,moving,f,attack,element);
@@ -115,14 +115,32 @@ namespace MiniMyHeroes {
         static void DrawGuardian(GuardianRaster canvas,bool moving,int f,int attack,Element element){
             Color iron=Hex("241E2A"),red=Hex("8A2638"),gold=Hex("B88750"),silver=Hex("B2A29C");
             Color energy=element==Element.None?new Color(1,.23f,.22f):ElementalVfx.Tint(element);
-            Color shell=element==Element.None?red:Color.Lerp(iron,energy,element==Element.Lightning?.26f:.40f);
+            Color shell=element==Element.None?red:element==Element.Fire?Hex("34272A"):element==Element.Ice?Hex("6D9AB3"):Hex("26213F");
+            if(element==Element.Fire){red=Hex("51231E");gold=Hex("BE6030");silver=Hex("D69457");}
+            else if(element==Element.Ice){red=Hex("243C61");gold=Hex("A2D9E7");silver=Hex("DDF4FF");}
+            else if(element==Element.Lightning){red=Hex("4C286E");gold=Hex("7658B7");silver=Hex("9B83E9");}
             float stride=moving?Mathf.Sin(f*Mathf.PI/4)*2:0;
             float bob=moving?Mathf.Abs(Mathf.Sin(f*Mathf.PI/4))*.7f:Mathf.Sin(f*Mathf.PI/2)*.25f;
             Vector2 offset=Vector2.up*bob;
             void Poly(Vector2 at,Color col,params Vector2[] pts){canvas.Polygon(pts,at,col,iron,silver);}
             Vector2 V(float x,float y)=>new Vector2(x,y);
             void L(Vector2 a,Vector2 b,float w,Color col){canvas.Line(a+offset,b+offset,w,col);}
-            Poly(offset,red,V(11,11),V(28,11),V(36,35),V(29,32),V(25,37),V(21,32),V(17,36),V(13,31),V(4,35));
+            if(element==Element.Fire){
+                // Burning mantle, huge curved horns and exposed magma torso.
+                Poly(offset,Hex("652C20"),V(10,11),V(2,7),V(5,18),V(-3,25),V(7,24),V(0,38),V(12,31),V(20,37),V(29,29),V(39,37),V(35,23),V(43,16),V(31,11));
+                Poly(offset,Hex("D44915"),V(8,13),V(2,10),V(6,20),V(2,29),V(10,25),V(6,35),V(14,28));
+                Poly(offset,Hex("D44915"),V(31,12),V(39,9),V(35,19),V(42,25),V(33,23),V(37,34),V(27,28));
+            }else if(element==Element.Ice){
+                // Long royal frost cape and massive shoulder crystal pauldrons.
+                Poly(offset,Hex("1F3E60"),V(8,10),V(31,10),V(43,37),V(31,34),V(26,43),V(20,37),V(11,43),V(-2,37));
+                Poly(offset,Hex("81B9D1"),V(7,18),V(2,2),V(10,7),V(14,0),V(17,13),V(13,19));
+                Poly(offset,Hex("9CD6E8"),V(25,14),V(28,0),V(32,7),V(39,-4),V(39,15),V(33,21));
+            }else if(element==Element.Lightning){
+                // Torn spectral mantle, separated lightning fins.
+                Poly(offset,Hex("4A266E"),V(10,10),V(1,14),V(9,19),V(-4,31),V(8,27),V(2,41),V(16,32),V(20,40),V(27,30),V(40,42),V(34,26),V(46,29),V(35,18),V(30,11));
+                Poly(offset,Hex("6C3EB3"),V(5,15),V(-3,3),V(4,8),V(3,-3),V(13,12));
+                Poly(offset,Hex("6C3EB3"),V(29,12),V(36,-3),V(36,7),V(44,3),V(36,17));
+            }else Poly(offset,red,V(11,11),V(28,11),V(36,35),V(29,32),V(25,37),V(21,32),V(17,36),V(13,31),V(4,35));
             Poly(offset,Color.Lerp(red,iron,.56f),V(12,14),V(17,18),V(13,31),V(7,33));
             Poly(offset,Color.Lerp(red,iron,.36f),V(24,15),V(30,16),V(33,33),V(25,30));
             Poly(Vector2.zero,iron,V(12,25),V(18,25),V(18-stride,34),V(16-stride,38),V(9-stride,38),V(10-stride,34));
@@ -164,7 +182,20 @@ namespace MiniMyHeroes {
             Poly(offset,iron,hand-n*2.35f,hand+n*2.35f,tip+n*1.65f-d*2.2f,tip,tip-n*1.65f-d*2.2f);
             Poly(offset,Color.Lerp(shell,silver,.42f),hand-n*1.85f,hand,tip,tip-n*1.15f-d*2);
             L(hand-n*1.8f,tip-d*2-n*1.05f,.24f,silver);
-            L(hand+d,tip-d*1.8f,.38f,energy);
+            if(element==Element.Fire){
+                for(int k=0;k<5;k++){float u=(k+.5f)/5;Vector2 m=Vector2.Lerp(hand,tip,u);
+                    Poly(offset,Hex("F86C20"),m-n*2,m-n*4-d*2,m-n*3+d*3,m-d*2);
+                    Poly(offset,Hex("FFCD66"),m+n*1.5f,m+n*3.5f+d*2,m+d*2);}
+                L(hand,tip-d*.7f,.62f,Hex("FFF0A0"));
+            } else if(element==Element.Ice){
+                Poly(offset,Hex("BDEEFF"),hand-n*2.5f,hand+n*2.5f,tip+n*2.1f-d*3,tip,tip-n*2.1f-d*3);
+                Poly(offset,Hex("347FAA"),hand,hand+n*2.5f,tip+n*2.1f-d*3,tip);
+                for(int k=1;k<=3;k++){Vector2 m=Vector2.Lerp(hand,tip,k*.23f);Poly(offset,Hex("8CE8FF"),m-n*2,m-n*4+d*2,m+d*2);}
+                L(hand,tip,.46f,Color.white);
+            } else if(element==Element.Lightning){
+                Vector2 prev=hand;
+                for(int k=1;k<=7;k++){Vector2 m=Vector2.Lerp(hand,tip,k/7f)+n*(k%2==0?-1.4f:1.4f);L(prev,m,.72f,Hex("9459F4"));L(prev,m,.25f,Hex("F5DFFF"));prev=m;}
+            }else L(hand+d,tip-d*1.8f,.38f,energy);
             for(int z=2;z<10;z+=2){Vector2 m=hand+d*z;L(m-n*.8f,m+d*.65f,.21f,energy);}
             if(element!=Element.None){
                 // Element-dependent silhouette: ice crystals, flame horns or lightning spines.
@@ -177,14 +208,26 @@ namespace MiniMyHeroes {
                 }
                 L(V(13,21),V(17,24),.38f,energy);L(V(27,21),V(23,24),.38f,energy);
                 if(element==Element.Fire) {
+                    Poly(offset,Hex("2A1B20"),V(14,7),V(8,4),V(5,-4),V(10,-1),V(13,4),V(18,5));
+                    Poly(offset,Hex("2A1B20"),V(23,5),V(29,2),V(34,-4),V(34,2),V(30,8));
+                    L(V(8,-1),V(12,5),.5f,Hex("FF902C"));L(V(33,-2),V(29,5),.5f,Hex("FF902C"));
+                    for(int k=0;k<4;k++){float yy=16+k*2.4f;L(V(12,yy),V(17,yy+1),.42f,Hex("FF651A"));L(V(28,yy),V(23,yy+1),.42f,Hex("FF651A"));}
                     Poly(offset,energy,V(9,8),V(6,2),V(9,3),V(7,-3),V(12,3),V(12,8));
                     Poly(offset,energy,V(28,8),V(30,3),V(34,-3),V(32,4),V(35,3),V(32,10));
                     L(V(16,16),V(19,20),.3f,energy);L(V(19,20),V(17,23),.3f,energy);
                 } else if(element==Element.Ice) {
+                    Poly(offset,Hex("B7E5F2"),V(13,6),V(11,-2),V(17,1),V(20,-5),V(23,1),V(29,-2),V(27,6),V(20,8));
+                    Poly(offset,Hex("477C9E"),V(20,-5),V(23,1),V(20,8));
+                    Poly(offset,Hex("B4E9FF"),V(7,19),V(2,10),V(11,14),V(14,20));
+                    Poly(offset,Hex("B4E9FF"),V(28,17),V(37,8),V(37,18),V(31,22));
                     Poly(offset,energy,V(15,5),V(17,-3),V(20,4));Poly(offset,energy,V(20,4),V(23,-4),V(25,6));
                     Poly(offset,Color.Lerp(energy,Color.white,.68f),V(5,14),V(1,5),V(8,12));
                     Poly(offset,Color.Lerp(energy,Color.white,.68f),V(31,12),V(39,3),V(35,15));
                 } else {
+                    // Visor and crown replaced by a dark, almost featureless mask.
+                    Poly(offset,Hex("17132B"),V(15,5),V(20,1),V(25,5),V(25,11),V(20,15),V(15,11));
+                    L(V(16,9),V(19,10),.4f,Hex("E2B5FF"));L(V(21,10),V(24,9),.4f,Hex("E2B5FF"));
+                    L(V(18,14),V(21,17),.35f,Hex("BA86FF"));L(V(21,17),V(18,21),.35f,Hex("BA86FF"));L(V(18,21),V(23,24),.35f,Hex("BA86FF"));
                     Poly(offset,Color.Lerp(iron,energy,.65f),V(6,17),V(1,5),V(8,11),V(10,3),V(13,15));
                     Poly(offset,Color.Lerp(iron,energy,.65f),V(29,14),V(33,3),V(34,10),V(40,5),V(35,18));
                     L(V(16,16),V(22,19),.3f,energy);L(V(22,19),V(18,23),.3f,energy);

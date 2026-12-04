@@ -156,3 +156,7 @@ Importação opcional automatizada (PowerShell, na raiz): `powershell -Execution
 - Áudio: bancos opcionais de gravações em Resources/Sfx, variação de amostra e pitch, sons sintéticos de fallback menos tonais. Importação dos arquivos reais ainda necessária; consulte SFX.md. Perfil de desempenho e qualidade visual precisam de teste local.
 
 Correção de diálogo v0.7.1: a resposta do guerreiro ao recuperar o cristal corresponde à provocação sorteada de Malak aos 50% de vida, em vez de uma frase fixa. As falas e os tempos da cinemática permanecem independentes da lógica de combate.
+
+## v0.7.2 — impacto e ascensões
+
+Formas de Malak com silhuetas, materiais, mantos, capacetes e lâminas diferentes; camada animada reutilizável de chamas, cristais ou descargas. Cache de 256 px e pré-aquecimento preservados. Impactos direcionais com estrela de contato, recoil visual, tremor curto de câmera e camada sonora grave; não altera tempo global nem dano. Voz de habilidades em fonte separada, redução temporária da música e importador automático opcional de gravações (remaxim, CC BY-SA 3.0; detalhes em SFX.md). Nenhuma alteração no balanceamento. Testar Unity e áudio localmente.

@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace MiniMyHeroes {
     public sealed class EchoAudio : MonoBehaviour {
-        AudioSource cave,music,boss,sfx;
+        AudioSource cave,music,boss,sfx,voiceSource,impactSource;
+        float voiceUntil;
+        public float VoiceVolume=1f;
         readonly Dictionary<string,AudioClip> clips=new Dictionary<string,AudioClip>();
         readonly Dictionary<string,float> last=new Dictionary<string,float>();
         readonly Dictionary<string,AudioClip[]> recordings=new Dictionary<string,AudioClip[]>();
@@ -18,13 +20,23 @@ namespace MiniMyHeroes {
         }
         void Awake(){
             if(FindFirstObjectByType<AudioListener>()==null&&Camera.main!=null)Camera.main.gameObject.AddComponent<AudioListener>();
-            cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");
-            foreach(string key in new[]{"slash","heavy","hit","parry","hurt","warcryFury","warcryCombo"})recordings[key]=Resources.LoadAll<AudioClip>("Sfx/"+key);
-            foreach(string key in new[]{"hit","slash","heavy","parry","hurt","warcryFury","warcryCombo","voice","voiceLow","awaken","slam","FireHit","IceHit","LightningHit","bossShot","charge"})clips[key]=Build(key);
+            cave=Source("Cavern ambience","DarkCavern");music=Source("Exploration score","ColLegno");boss=Source("Guardian score","DeterminedPursuit");sfx=Source("Gameplay sound");voiceSource=Source("War cries");impactSource=Source("Impact weight");
+            voiceSource.priority=32;impactSource.priority=80;sfx.priority=128;
+            foreach(string key in new[]{"slash","heavy","hit","parry","hurt","warcryFury","warcryCombo","warcryShared"})recordings[key]=Resources.LoadAll<AudioClip>("Sfx/"+key);
+            var shared=recordings["warcryShared"];
+            System.Array.Sort(shared,(x,y)=>x.length.CompareTo(y.length));
+            if(shared.Length>0){
+                int half=Mathf.Max(1,(shared.Length+1)/2);
+                if(recordings["warcryCombo"].Length==0){var shortClips=new AudioClip[half];System.Array.Copy(shared,shortClips,half);recordings["warcryCombo"]=shortClips;}
+                if(recordings["warcryFury"].Length==0){var longClips=new AudioClip[half];System.Array.Copy(shared,shared.Length-half,longClips,0,half);recordings["warcryFury"]=longClips;}
+            }
+            Debug.Log("Dungeon Echoes voice banks: fury="+recordings["warcryFury"].Length+", combo="+recordings["warcryCombo"].Length);
+            if(recordings["warcryFury"].Length==0||recordings["warcryCombo"].Length==0)Debug.LogWarning("War cries missing: run Tools/Import-Voices.ps1 and restart Play. Synthesized fallback active.");
+            foreach(string key in new[]{"hit","slash","heavy","parry","hurt","warcryFury","warcryCombo","voice","voiceLow","awaken","slam","FireHit","IceHit","LightningHit","bossShot","charge","impactWeight","impactHeavy"})clips[key]=Build(key);
         }
         public void Mix(bool menu,bool battle,bool cinematic,bool end,float dt){
             if(battle&&!bossStarted){bossStarted=true;if(boss.clip!=null){boss.Stop();boss.Play();}}
-            float v=MusicVolume;
+            float v=MusicVolume*(Time.unscaledTime<voiceUntil?.76f:1f);
             float c=end?.05f:battle?.07f:cinematic?.20f:menu?.34f:.60f;
             float m=end?0:battle?0:cinematic?.025f:menu?.12f:.30f;
             float b=battle&&!cinematic?.64f:0;
@@ -32,7 +44,27 @@ namespace MiniMyHeroes {
             music.volume=Mathf.MoveTowards(music.volume,m*v,dt*.65f);
             boss.volume=Mathf.MoveTowards(boss.volume,b*v,dt*.95f);
         }
+        public void HitWeight(bool heavy) {
+            float now=Time.unscaledTime;
+            if(last.TryGetValue("impactWeightLayer",out var t)&&now-t<.075f)return;
+            last["impactWeightLayer"]=now;
+            impactSource.pitch=Random.Range(.92f,1.06f);
+            impactSource.PlayOneShot(clips[heavy?"impactHeavy":"impactWeight"],SfxVolume*(heavy?.88f:.62f));
+        }
+        void WarCry(string key) {
+            AudioClip clip;
+            if(recordings.TryGetValue(key,out var bank)&&bank.Length>0) {
+                int prev=previous.TryGetValue(key,out var old)?old:-1;
+                int idx=Random.Range(0,bank.Length-(prev>=0&&bank.Length>1?1:0));
+                if(bank.Length>1&&prev>=0&&idx>=prev)idx++;
+                previous[key]=idx;clip=bank[idx];
+            } else if(!clips.TryGetValue(key,out clip)){clip=Build(key);clips[key]=clip;}
+            voiceSource.pitch=key=="warcryFury"?.94f:1.04f;
+            voiceSource.PlayOneShot(clip,Mathf.Clamp01(SfxVolume*VoiceVolume*1.45f));
+            voiceUntil=Time.unscaledTime+Mathf.Min(2f,clip.length/voiceSource.pitch);
+        }
         public void Play(string key){
+            if(key.StartsWith("warcry")){WarCry(key);return;}
             float now=Time.unscaledTime;
             float min=key.Contains("Hit")||key=="hit"?.045f:key=="voice"||key=="voiceLow"?.045f:.07f;
             if(last.TryGetValue(key,out var t)&&now-t<min)return;last[key]=now;
@@ -53,8 +85,8 @@ namespace MiniMyHeroes {
             bool ice=key.Contains("Ice"),fire=key.Contains("Fire"),electric=key.Contains("Lightning");
             bool boom=key=="slam"||key=="awaken"||key=="fury"||key=="charge"||key=="bossShot"||key=="defeat";
             bool chime=key=="pickup"||key=="shrine"||key=="crystal"||key=="level"||key=="victory";
-            bool foot=key=="step";
-            float dur=foot?.095f:voice?.085f:war?.59f:boom?.46f:chime?.48f:metal?.18f:ice||fire||electric?.23f:.15f;
+            bool foot=key=="step",weight=key=="impactWeight"||key=="impactHeavy";
+            float dur=weight?(key=="impactHeavy"?.32f:.20f):foot?.095f:voice?.085f:war?.59f:boom?.46f:chime?.48f:metal?.18f:ice||fire||electric?.23f:.15f;
             int rate=22050,n=Mathf.RoundToInt(rate*dur);
             var data=new float[n];var rng=new System.Random(key.GetHashCode());float phase=0,low=0;
             for(int i=0;i<n;i++){
@@ -66,6 +98,7 @@ namespace MiniMyHeroes {
                 float signal;
                 if(voice)signal=.44f*Mathf.Sign(Mathf.Sin(phase))+.20f*Mathf.Sin(phase*2.01f);
                 else if(war)signal=(.40f*Mathf.Sin(phase)+.25f*Mathf.Sin(phase*2)+.18f*Mathf.Sin(phase*3.02f)+low*.27f)*(.6f+.4f*Mathf.Sin(time*28));
+                else if(weight)signal=.64f*Mathf.Sin(6.283185f*(92*time-100*time*time))*Mathf.Exp(-time*19)+.38f*low*Mathf.Exp(-time*22)+.15f*noise*Mathf.Exp(-time*55);
                 else if(foot)signal=low*.52f+Mathf.Sin(phase*.35f)*.22f;
                 else if(boom)signal=.65f*Mathf.Sin(phase)+low*.36f;
                 else if(chime)signal=.62f*Mathf.Sin(phase)+.18f*Mathf.Sin(phase*2.01f);
