@@ -1,6 +1,6 @@
 # Dungeon Echoes
 
-**Versão 0.5 — Elemental Awakening (em validação)**
+**Versão 0.6 — Guardian's Fury (em validação)**
 
 Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Opção 1 — jogo no Unity). Dungeon Echoes é um RPG de ação para computador, inspirado em My Heroes, com elementos de dungeon crawler, bullet hell e roguelite. O cenário adota uma perspectiva 2.5D inspirada em Hades.
 
@@ -27,9 +27,9 @@ A estrutura da masmorra é gerada por scripts C#. A lógica de combate e colisã
 
 ## v0.5 — Cristais elementais personalizados
 
-Os três cristais de fogo, gelo e raio foram modelados manualmente no Blender pelo desenvolvedor. Os arquivos editáveis estão em [Blender/Crystals](Blender/Crystals/), e os FBX foram integrados ao código do jogo em `Assets/MiniMyHeroes/Art/Models/Resources/ElementalCrystals/`, preservando os GUIDs originais. O cristal escolhido orbita, flutua e gira ao redor do guerreiro. Auras, cortes, projéteis e impactos possuem formas e partículas distintas por elemento. O código não altera o dano, a cura ou os efeitos de status existentes.
+Os três cristais de fogo, gelo e raio foram modelados manualmente no Blender pelo desenvolvedor. Os arquivos editáveis estão em [Blender/Crystals](Blender/Crystals/), e os FBX foram integrados ao código do jogo em `Assets/MiniMyHeroes/Art/Models/Resources/ElementalCrystals/`, preservando os GUIDs originais. O cristal escolhido orbita, flutua e gira ao redor do guerreiro. Auras, cortes, projéteis e impactos possuem formas e partículas distintas por elemento. Na v0.5, o código preservou as fórmulas de dano e status; a v0.6 introduz o balanceamento descrito abaixo.
 
-Os vídeos em Records correspondem ao relatório de progresso anterior; o vídeo final será gravado após a validação da v0.5.
+Os vídeos em Records correspondem ao relatório de progresso anterior; o vídeo final será gravado após a validação da v0.6.
 
 ## O que ainda falta
 
@@ -59,7 +59,7 @@ Os parâmetros de balanceamento e apresentação estão em `Assets/MiniMyHeroes/
 | WASD ou setas | Movimentação |
 | Mouse | Mira |
 | Botão esquerdo | Ataque básico (sequência de três golpes) |
-| Q | Recuperação de vida |
+| Q | Fúria: roubo de vida temporário |
 | E ou botão direito | Combo especial |
 | 1, 2, 3 | Escolhas de artefato e aprimoramento (conforme opções disponíveis) |
 | R | Reiniciar partida |
@@ -74,7 +74,7 @@ Os parâmetros de balanceamento e apresentação estão em `Assets/MiniMyHeroes/
 
 ## Validação e próximas etapas
 
-As versões anteriores foram testadas localmente pelo desenvolvedor; a integração da v0.5 aguarda validação local. Ainda é necessário concluir a validação de colisões, mira, transições, desempenho, efeitos elementais e condições de vitória/derrota antes da entrega final. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
+As versões anteriores foram testadas localmente pelo desenvolvedor; a v0.5 foi validada pelo desenvolvedor, com ressalvas visuais; a v0.6 aguarda validação local. Ainda é necessário concluir a validação de colisões, mira, transições, desempenho, efeitos elementais e condições de vitória/derrota antes da entrega final. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
 
 ## Referências
 
@@ -94,3 +94,27 @@ Projeto em desenvolvimento para fins acadêmicos.
 - [ ] Reinício remove os cristais, auras e efeitos; vitória/derrota continuam funcionando.
 - [ ] Builds de Windows carregam os modelos via Resources sem depender do Editor.
 - [ ] Validar desempenho e gravar apresentação final.
+
+## v0.6 — Guardian's Fury
+
+- Fúria (Q): 6 s, 25% de roubo de vida sobre dano direto efetivamente causado e dano em cadeia; queimadura periódica não gera cura. Recarga de 20 s. Sem cura automática ao ativar.
+- Nível 2: +20 HP máximo e atual. Inimigos comuns ganham +16% de HP base por sala (100%, 116%, 132%, 148%); chefe possui vida independente.
+- Corte amplo: destrói projéteis inimigos que intersectam o setor no instante de resolução do golpe básico ou especial. Lâmina de energia: mantém alcance e perfuração, com fator adicional de dano 0,80.
+- Antecâmara: estátua de descanso, ativação por proximidade, uma vez por partida, recupera todo o HP e zera recargas de Q/E e ataque básico.
+- Malak, o Guardião do Santuário: introdução de 3,2 s com pausa no combate, zoom, barras cinematográficas e nome; quatro padrões incluindo salto com alvo fixo telegrafado por 1,1 s, dano de 23 em raio de 1,85. Invulnerável a golpes diretos durante o voo; queimadura já aplicada continua.
+- Sprites próprios de 28 px para inimigos comuns e 40 px para chefe, com idle e caminhada. Aura de raio mais discreta, fogo com brasas e chamas pontiagudas, gelo com estilhaços e flocos. Projéteis e rastros usam a mesma geometria de referência e elevação.
+- Cristal de raio: alinhamento pelo eixo mais longo do FBX, orientação de face e balanço limitado caso a malha seja fina. Materiais têm contraste mais suave, shader de duas faces. Nenhuma alteração no arquivo de modelo original; malha quase planar pode requerer correção no Blender.
+
+### Validação v0.6
+
+- [ ] Compilação, shader e seleção dos três cristais; conferir o cristal de raio de vários ângulos.
+- [ ] Fogo/gelo/raio distinguíveis; auras e projéteis centralizados em todas as direções.
+- [ ] Fúria não cura sem acertar, cura proporcional ao dano efetivo e termina no tempo correto.
+- [ ] Vida máxima aumenta apenas uma vez; escala de HP por sala e dano de energia.
+- [ ] Corte amplo destrói projéteis no setor, inclusive no combo; energia não bloqueia balas.
+- [ ] Santuário restaura vida e recargas uma vez e reinicia com nova partida.
+- [ ] Boss intro pausa combate, zoom e texto aparecem, controle volta sem dano injusto.
+- [ ] Salto indica destino, dano apenas na aterrissagem; esquiva funciona; sprites animam.
+- [ ] Vitória, derrota, reinício e build Windows.
+
+Revisão estática; execução e renderização no Unity devem ser testadas localmente.

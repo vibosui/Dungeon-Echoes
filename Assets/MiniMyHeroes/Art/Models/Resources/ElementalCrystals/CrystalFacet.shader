@@ -20,17 +20,18 @@ Shader "DungeonEchoes/CrystalFacet" {
         half4 frag(Varyings input) : SV_Target {
             float3 n=normalize(input.normalWS);
             float3 v=normalize(GetWorldSpaceViewDir(input.positionWS));
+            if(dot(n,v)<0)n=-n;
             float light=saturate(dot(n,normalize(float3(-0.45,-0.65,-1.0))));
             float rim=pow(1-saturate(dot(n,v)),2.0);
             float sparkle=pow(saturate(dot(n,normalize(float3(-0.28,-0.43,-0.86)))),14.0);
-            float3 c=_BaseColor.rgb*(0.40+0.80*light)+_Accent.rgb*(0.11+0.28*rim)+sparkle*0.32;
+            float3 c=_BaseColor.rgb*(0.28+0.69*light)+_Accent.rgb*(0.055+0.17*rim)+sparkle*0.25;
             return half4(saturate(c),1);
         }
         ENDHLSL
         Pass {
             Name "Crystal2D"
             Tags { "LightMode"="Universal2D" }
-            Cull Back ZWrite On ZTest LEqual
+            Cull Off ZWrite On ZTest LEqual
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -39,7 +40,7 @@ Shader "DungeonEchoes/CrystalFacet" {
         Pass {
             Name "CrystalForward"
             Tags { "LightMode"="SRPDefaultUnlit" }
-            Cull Back ZWrite On ZTest LEqual
+            Cull Off ZWrite On ZTest LEqual
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

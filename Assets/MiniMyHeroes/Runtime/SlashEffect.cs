@@ -78,7 +78,7 @@ namespace MiniMyHeroes {
             blade.localPosition=Polar(a,Radius(progress)-range*1.22f*.4375f);
             swordRenderer.color=new Color(1,1,1,fade);
             if(element!=Element.None&&t>.15f&&t<.87f&&elapsed>=nextElementTrail) {
-                nextElementTrail=elapsed+.025f;
+                nextElementTrail=elapsed+(element==Element.Lightning?.025f:.036f);
                 Vector2 tip=(Vector2)transform.position+Polar(a,Radius(progress));
                 Vector2 tangent=stage==2?Polar(aim,1):Polar(a+sign*90,1);
                 ElementalVfx.Trail(transform.parent,tip,tangent,element,special?.83f:.57f,special);
@@ -90,8 +90,16 @@ namespace MiniMyHeroes {
             for(int i=0;i<=Segments;i++) {
                 float u=(float)i/Segments,p=Mathf.Lerp(tail,head,u),d=Degrees(p),r=Radius(p);
                 float width=range*(special?.17f:.105f)*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*u)),.7f);
-                if(element==Element.Fire)width*=.8f+.55f*Mathf.Abs(Mathf.Sin(u*21+elapsed*40));
-                else if(element==Element.Ice)width*=.65f+.65f*(1-Mathf.Abs(Mathf.Repeat(u*7,1)*2-1));
+                if(element==Element.Fire) {
+                    float tooth=1-Mathf.Abs(Mathf.Repeat(u*9+elapsed*4,1)*2-1);
+                    width*=.75f+1.05f*tooth;
+                    r+=range*.045f*tooth*Mathf.Sin(Mathf.PI*u);
+                }
+                else if(element==Element.Ice) {
+                    float facet=1-Mathf.Abs(Mathf.Repeat(u*9,1)*2-1);
+                    width*=.68f+.82f*facet;
+                    r+=range*.033f*facet*Mathf.Sin(Mathf.PI*u);
+                }
                 else if(element==Element.Lightning)r+=range*.035f*Mathf.Sin(i*2.7f+Mathf.Floor(elapsed*42));
                 float alpha=fade*Mathf.Pow(u,.65f)*Mathf.SmoothStep(0,1,(1-u)*10);
                 int n=i*3;
@@ -101,7 +109,7 @@ namespace MiniMyHeroes {
                 } else { vertices[n]=Polar(d,r-width); vertices[n+1]=Polar(d,r-width*.19f); vertices[n+2]=Polar(d,r); }
                 colors[n]=new Color(tint.r,tint.g,tint.b,0);
                 Color middle=Color.Lerp(tint,Color.white,.13f); middle.a=alpha*.78f; colors[n+1]=middle;
-                Color edge=Color.Lerp(tint,Color.white,.72f); edge.a=alpha; colors[n+2]=edge;
+                Color edge=element==Element.Fire?new Color(1,.91f,.55f):Color.Lerp(tint,Color.white,.72f); edge.a=alpha; colors[n+2]=edge;
             }
             mesh.vertices=vertices; mesh.colors=colors; mesh.RecalculateBounds();
         }

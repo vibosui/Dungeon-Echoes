@@ -16,7 +16,7 @@ namespace MiniMyHeroes {
         void Build() {
             crystal=ElementalCrystal.Spawn(transform,element,Mathf.Clamp(settings.crystalSize,.35f,1.2f));
             glow=DungeonVisuals.Glow(transform,transform.position,ElementalVfx.Tint(element),2.8f,-3);
-            int count=element==Element.Lightning?8:14;
+            int count=element==Element.Lightning?4:element==Element.Fire?15:12;
             motes=new SpriteRenderer[count];
             for(int i=0;i<count;i++) {
                 var g=new GameObject("Aura "+element+" "+i);g.transform.SetParent(transform,false);
@@ -32,7 +32,7 @@ namespace MiniMyHeroes {
             crystal.SetPose(transform.position+orbit,rotation,age*105,Mathf.Sin(a)>0?85:115);
             Color tint=ElementalVfx.Tint(element);
             glow.enabled=settings.elementalAura;
-            glow.color=new Color(tint.r,tint.g,tint.b,.24f+.055f*Mathf.Sin(age*3));
+            glow.color=new Color(tint.r,tint.g,tint.b,(element==Element.Lightning?.11f:.17f)+.035f*Mathf.Sin(age*3));
             glow.transform.localPosition=Vector3.forward*.008f;
             for(int i=0;i<motes.Length;i++) {
                 var m=motes[i];m.enabled=settings.elementalAura;if(!m.enabled)continue;
@@ -43,21 +43,25 @@ namespace MiniMyHeroes {
                 Vector3 flat=new Vector3(Mathf.Cos(theta)*radius,Mathf.Sin(theta)*radius,0);
                 float opacity=Mathf.Sin(phase*Mathf.PI);
                 if(element==Element.Fire) {
-                    m.transform.localPosition=flat+rotation*Vector3.up*(phase*1.15f);
-                    m.transform.rotation=rotation*Quaternion.Euler(0,0,12*Mathf.Sin(age*5+seed));
-                    m.transform.localScale=new Vector3(.15f+.10f*opacity,.24f+.27f*phase,1);
-                    m.color=new Color(1,1,1,.8f*opacity);
+                    m.transform.localPosition=flat+rotation*Vector3.up*(phase*.87f);
+                    m.transform.rotation=rotation*Quaternion.Euler(0,0,18*Mathf.Sin(age*5+seed));
+                    float size=i%5==0?.24f:.09f+.07f*opacity;
+                    m.transform.localScale=Vector3.one*size;
+                    m.color=new Color(1,1,1,.88f*opacity);
                 } else if(element==Element.Ice) {
                     m.transform.localPosition=flat+rotation*Vector3.up*(.20f+.30f*Mathf.Sin(seed+age*2));
                     m.transform.rotation=rotation*Quaternion.Euler(0,0,age*80+i*43);
-                    float size=i%4==0?.45f:.23f;
+                    float size=i%4==0?.65f:i%4==1?.25f:.17f;
                     m.transform.localScale=Vector3.one*size;
-                    m.color=new Color(1,1,1,.36f+.48f*opacity);
+                    m.color=i%4==0?new Color(.58f,.86f,1,.12f+.10f*opacity):new Color(1,1,1,.32f+.50f*opacity);
                 } else {
-                    m.transform.localPosition=flat+rotation*Vector3.up*(.30f+.35f*Mathf.Sin(seed));
-                    m.transform.rotation=rotation*Quaternion.Euler(0,0,seed*Mathf.Rad2Deg+Mathf.Floor(age*9)*47);
-                    m.transform.localScale=new Vector3(.44f,.32f,1);
-                    m.color=new Color(1,1,1,Mathf.Sin(age*13+seed*4)>.36f?.92f:0);
+                    // A few coherent tangential arcs circling the feet, not isolated long wires.
+                    float arc=i*Mathf.PI*.5f+age*1.05f;
+                    m.transform.localPosition=new Vector3(Mathf.Cos(arc)*.78f,Mathf.Sin(arc)*.78f,-.13f);
+                    m.transform.rotation=Quaternion.Euler(0,0,arc*Mathf.Rad2Deg+90);
+                    m.transform.localScale=new Vector3(.54f,.31f,1);
+                    m.color=new Color(1,1,1,.20f+.75f*Mathf.Pow(Mathf.Max(0,Mathf.Sin(age*10+i*2.1f)),2));
+                    m.sortingOrder=42;continue;
                 }
                 m.sortingOrder=Mathf.Sin(theta)>0?84:116;
             }

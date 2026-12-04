@@ -560,6 +560,9 @@ namespace MiniMyHeroes {
         void DrawBossIntro() {
             float a=Mathf.Clamp01(IntroWeight*1.5f);
             DungeonHud.Fill(new Rect(0,0,960,540),new Color(.16f,.015f,.035f,.10f*a));
+            float elapsed=Mathf.Max(.5f,settings.bossIntroDuration)-BossIntroRemaining;
+            float flash=Mathf.Clamp01(1-Mathf.Abs(elapsed-.72f)*8)*.19f;
+            DungeonHud.Fill(new Rect(0,0,960,540),new Color(.95f,.51f,.35f,flash));
             DungeonHud.Fill(new Rect(0,0,960,65*a),new Color(.015f,.012f,.022f,.98f));
             DungeonHud.Fill(new Rect(0,540-104*a,960,104*a),new Color(.015f,.012f,.022f,.98f));
             DungeonHud.Fill(new Rect(190,455,580,1.5f),new Color(.93f,.65f,.31f,a));
