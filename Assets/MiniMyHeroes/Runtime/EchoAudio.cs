@@ -11,7 +11,7 @@ namespace MiniMyHeroes {
         readonly Dictionary<string,int> previous=new Dictionary<string,int>();
         public float MusicVolume=.75f,SfxVolume=.70f;
         bool bossStarted;
-        public void ResetRun(){bossStarted=false;if(boss!=null){boss.Stop();boss.volume=0;}}
+        public void ResetRun(){bossStarted=false;voiceUntil=0;if(voiceSource!=null)voiceSource.Stop();if(impactSource!=null)impactSource.Stop();if(boss!=null){boss.Stop();boss.volume=0;}}
         AudioSource Source(string name,string asset=null){
             var go=new GameObject(name);go.transform.SetParent(transform,false);
             var a=go.AddComponent<AudioSource>();a.playOnAwake=false;a.spatialBlend=0;

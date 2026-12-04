@@ -73,7 +73,9 @@ namespace MiniMyHeroes {
         public void Tick(float dt) {
             if(!Alive)return;
             DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.87f:.41f);
-            if(Kind==EnemyKind.Boss){visual.transform.localScale=Vector3.one*2.65f;ascension.SetForm(game.StolenElement);}
+            float baseSize=Kind==EnemyKind.Boss?2.65f:.95f;
+            visual.transform.localScale=new Vector3(baseSize,baseSize,1);
+            if(Kind==EnemyKind.Boss)ascension.SetForm(game.StolenElement);
             recoilTime=Mathf.Max(0,recoilTime-dt);
             if(recoilTime>0){float k=Mathf.Sin(recoilTime/.12f*Mathf.PI);visual.transform.position+=(Vector3)(recoilDirection*k*(Kind==EnemyKind.Boss?.055f:.095f));float size=Kind==EnemyKind.Boss?2.65f:.95f;visual.transform.localScale=new Vector3(size*(1+.07f*k),size*(1-.07f*k),1);}
             if(burnTime>0) {
