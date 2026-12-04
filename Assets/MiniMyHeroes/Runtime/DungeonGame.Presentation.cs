@@ -13,7 +13,7 @@ namespace MiniMyHeroes {
         static readonly string[] IntroLines={"Seu fim ecoará nestas pedras.","O santuário será seu túmulo.","Outro mortal diante do abismo.","Até sua coragem será esquecida."};
         static readonly string[] TheftLines={"Você acha que é digno?","Esse poder nunca lhe pertenceu.","Observe a verdadeira força do cristal!"};
         static readonly string[] Taunts={"Defenda-se!","Ajoelhe-se!","Não pode fugir para sempre.","Conheça a ruína!","Ainda resiste?"};
-        static string Pick(string[] bank,ref int last){int k=Random.Range(0,bank.Length-1);if(k>=last&&last>=0)k++;last=k;return bank[k];}
+        static string Pick(string[] bank,ref int last){int k=Random.Range(0,bank.Length-(last>=0?1:0));if(k>=last&&last>=0)k++;last=k;return bank[k];}
         public void BossTaunt(int type){if(boss==null||Time.time<nextTaunt)return;nextTaunt=Time.time+6;Say(boss.transform,Pick(Taunts,ref lastTaunt),1.5f,true);}
         ElementalCrystal transferCrystal;
         AwakeningVfx awakeningVfx;
@@ -26,7 +26,7 @@ namespace MiniMyHeroes {
         float CinematicDuration=>Mathf.Max(.5f,cinematicDuration);
         public float LimitBossDamage(float hp,float max,float damage)=>phase.Limit(hp,max,damage);
         public void Sound(string name){if(audio!=null)audio.Play(name);}
-        void ResetPresentation(){phase.Reset();selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
+        void ResetPresentation(){phase.Reset();nextTaunt=0;selectedElement=Element.None;runTime=totalDamage=0;kills=0;speechTime=0;speaker=null;transformed=false;transferCrystal=null;awakeningVfx=null;if(audio!=null)audio.ResetRun();}
         public void Say(Transform who,string text,float duration,bool low,string voiceKey=null){speaker=who;speech=text;speechTime=duration;if(audio!=null)audio.Play(voiceKey??(low?"voiceLow":"warcry"));}
         void TickPresentation(float dt) {
             speechTime=Mathf.Max(0,speechTime-dt);

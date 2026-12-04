@@ -31,7 +31,7 @@ namespace MiniMyHeroes {
         public void CinematicPose(float time,bool awakened,bool beckon){
             int pose=beckon?Mathf.Clamp(Mathf.FloorToInt(time*5)%4,0,3):0;
             visual.sprite=EnemyArt.Guardian(false,0,pose,awakened?game.StolenElement:Element.None);
-            DungeonVisuals.Pose(visual,game.ActorRotation,.95f+Mathf.Sin(time*8)*.04f);
+            DungeonVisuals.Pose(visual,game.ActorRotation,.87f+Mathf.Sin(time*8)*.04f);
             visual.transform.localScale=Vector3.one*(2.65f*(1+.025f*Mathf.Sin(time*12)));
         }
         float leapTime,leapTotal,animationClock;
@@ -65,7 +65,7 @@ namespace MiniMyHeroes {
         }
         public void Tick(float dt) {
             if(!Alive)return;
-            DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.95f:.41f);
+            DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.87f:.41f);
             if(Kind==EnemyKind.Boss)visual.transform.localScale=Vector3.one*2.65f;
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
@@ -171,7 +171,7 @@ namespace MiniMyHeroes {
             float flight=Mathf.Clamp01((t-.25f)/.75f);
             transform.position=Vector2.Lerp(leapFrom,leapTarget,Mathf.SmoothStep(0,1,flight));
             visual.sprite=EnemyArt.Guardian(false,0,0,game.StolenElement);
-            DungeonVisuals.Pose(visual,game.ActorRotation,.95f+Mathf.Sin(flight*Mathf.PI)*2.4f);
+            DungeonVisuals.Pose(visual,game.ActorRotation,.87f+Mathf.Sin(flight*Mathf.PI)*2.4f);
             if(leapTime>0)return;
             airborne=false;transform.position=leapTarget;
             if(warning!=null){Destroy(warning);warning=null;}
