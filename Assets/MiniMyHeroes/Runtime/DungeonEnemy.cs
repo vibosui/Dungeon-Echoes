@@ -153,7 +153,7 @@ namespace MiniMyHeroes {
         }
         public void RestoreForAwakening(float fraction) {
             if(Kind!=EnemyKind.Boss||!Alive)return;
-            float before=Health;Health=Mathf.Min(MaxHealth,Health+MaxHealth*Mathf.Clamp01(fraction));
+            float before=Health;Health=CombatRules.RecoverFraction(Health,MaxHealth,fraction);
             if(Health>before)game.Feedback(transform.position,Health-before,FeedbackKind.Heal,1.2f);
         }
         public float Hurt(float damage,bool flash=true) {

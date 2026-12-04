@@ -126,7 +126,7 @@ namespace MiniMyHeroes {
             const float Radius=1.12f;
             public ThunderJudgment(DungeonGame g,Transform b,DungeonSettings s):base(g,b,s,Element.Lightning,"JULGAMENTO CELESTE"){
                 Circle(PlayerPos,Radius,out fill,out edge);
-                bolt=Shape("Lightning column",PlayerPos,new Vector2(.95f,3.2f),ElementalVfx.ParticleArt(Element.Lightning,0),0,145);
+                bolt=Shape("Lightning column",PlayerPos,new Vector2(3.2f,.95f),ElementalVfx.ParticleArt(Element.Lightning,0),0,145);
                 Aim();
             }
             void Aim(){target=game.ClampPosition(PlayerPos,.30f);fill.transform.position=target;edge.transform.position=target;clock=0;struck=false;Alpha(bolt,0);Alpha(fill,.18f);Alpha(edge,.9f);}

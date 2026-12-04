@@ -237,7 +237,7 @@ namespace MiniMyHeroes {
             bullets.Clear();
         }
         public void Lose() {
-            Current=State.Lost; Sound("defeat");
+            Current=State.Lost; if(boss!=null)boss.CancelPattern(); Sound("defeat");
         }
         public void Feedback(Vector2 pos,float amount,FeedbackKind kind,float height) {
             if(settings.showDamageNumbers)feedback.Add(pos+Vector2.up*height,amount,kind,settings.damageTextDuration);

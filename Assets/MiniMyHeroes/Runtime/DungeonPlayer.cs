@@ -8,18 +8,10 @@ namespace MiniMyHeroes {
             get;
             private set;
         }
-        public float BasicReady {
-            get;
-            private set;
-        }
-        public float FuryReady {
-            get;
-            private set;
-        }
-        public float ComboReady {
-            get;
-            private set;
-        }
+        readonly WarriorAbilityState abilities=new WarriorAbilityState();
+        public float BasicReady=>abilities.BasicReady;
+        public float FuryReady=>abilities.FuryReady;
+        public float ComboReady=>abilities.ComboReady;
         public Element Element {
             get;
             set;
@@ -28,13 +20,12 @@ namespace MiniMyHeroes {
             get;
             private set;
         } = Vector2.right;
-        float invulnerable, nextCombo, animationClock;
+        float invulnerable, animationClock;
         public float SpeedBuff { get; private set; }
         public float HasteBuff { get; private set; }
         public float MaxHealth => s.playerHealth+(Level==2?Mathf.Max(0,s.levelHealthBonus):0);
-        public float FuryRemaining { get; private set; }
+        public float FuryRemaining=>abilities.FuryRemaining;
         float furyEffectClock;
-        int comboHits;
         float attackPose;
         Vector2 moveVelocity;
         float stepClock;
@@ -43,7 +34,7 @@ namespace MiniMyHeroes {
         public SecondaryResource Resource {get;private set;}
         float impactLock;
         public void GainImpact(float applied) { if(applied<=0||impactLock>0)return; Resource.Gain(Mathf.Min(4,applied*.16f)); impactLock=.24f; }
-        public void CancelCombo(){comboHits=0;nextCombo=0;attackPose=0;}
+        public void CancelCombo(){abilities.CancelCombo();attackPose=0;}
         public void EnemyElement(Element e) {
             if(e==Element.Fire)enemyBurn=2.5f;
             if(e==Element.Ice)enemySlow=1.8f;
@@ -64,8 +55,7 @@ namespace MiniMyHeroes {
         }
         public void RestoreAtShrine() {
             Recover(1);
-            BasicReady=FuryReady=ComboReady=0;
-            comboHits=0; nextCombo=0; Resource.Refill(); enemyBurn=enemySlow=shockTimer=0;
+            abilities.ResetCooldowns(); Resource.Refill(); enemyBurn=enemySlow=shockTimer=0;
         }
         public void Leech(float damage) {
             if(FuryRemaining<=0||damage<=0||Health<=0)return;
@@ -81,7 +71,7 @@ namespace MiniMyHeroes {
         }
         public void ResetPosition(Vector2 pos) {
             transform.position=pos;
-            comboHits=0; moveVelocity=Vector2.zero;
+            abilities.CancelCombo(); moveVelocity=Vector2.zero;
         }
         public void Tick(float dt) {
             if(Health<=0)return;
@@ -103,7 +93,6 @@ namespace MiniMyHeroes {
             float sway=moving?Mathf.Sin(animationClock*15)*.035f:Mathf.Sin(animationClock*3)*.018f;
             visual.transform.localScale=new Vector3(1+sway,1-sway,1);
             visual.transform.rotation=game.ActorRotation*Quaternion.Euler(0,0,attackPose>0?Mathf.Sin(attackPose/.18f*Mathf.PI)*9*(visual.flipX?-1:1):sway*75);
-            float cooldownDt=dt;
             SpeedBuff=Mathf.Max(0,SpeedBuff-dt);
             HasteBuff=Mathf.Max(0,HasteBuff-dt);
             Vector2 mouse=game.WorldMouse();
@@ -111,7 +100,7 @@ namespace MiniMyHeroes {
             if(aim.sqrMagnitude>.01f)Aim=aim.normalized;
             invulnerable=Mathf.Max(0,invulnerable-dt);
             visual.color=invulnerable>0 && Mathf.FloorToInt(invulnerable*20)%2==0 ? new Color(1,1,1,.4f):Color.white;
-            TickAbilities(dt,cooldownDt);
+            TickAbilities(dt);
         }
         public void Recover(float fraction) {
             float before=Health;
