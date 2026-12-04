@@ -30,6 +30,6 @@ foreach($pack in $packs){
    }
   }
   Write-Host "Extracted $($pack.File): $($files.Count) audio files to $folder"
- } catch {Write-Warning "Failed: $($pack.Page) — $($_.Exception.Message)"}
+ } catch {Write-Warning "Failed: $($pack.Page) - $($_.Exception.Message)"}
 }
 Write-Host "Listen to the recorded vocal pack in $work and copy chosen single cries to warcryFury/warcryCombo. Use SFX.md for credits and manual alternatives."
