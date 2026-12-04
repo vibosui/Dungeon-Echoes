@@ -40,6 +40,11 @@ namespace MiniMyHeroes {
         [Min(.3f)] public float bossLeapWarning=1.1f;
         [Min(.3f)] public float bossLeapRadius=1.85f;
         [Min(0)] public float bossLeapDamage=23f;
+        [Header("Guardian — elemental ascension")]
+        [Range(0,1)] public float bossAwakeningHeal=.25f;
+        [Min(0)] public float bossFireZoneDamage=14f,bossIceLaneDamage=24f,bossLightningStrikeDamage=18f;
+        [Min(.3f)] public float bossFireWarning=.9f,bossIceWarning=1.25f,bossLightningWarning=.65f;
+        [Min(.5f)] public float bossFireDuration=2.2f;
         [Header("Triple combo")]
         [Min(0)] public float comboFlatDamage = 12;
         [Range(0,1)] public float comboMaxHealthFraction = .03f;

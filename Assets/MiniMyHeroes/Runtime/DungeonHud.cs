@@ -55,8 +55,9 @@ namespace MiniMyHeroes {
             Text(new Rect(12,522,340,16),"WASD  ·  Mouse  ·  R reiniciar",tiny,muted);
             foreach(var e in enemies)if(e!=null&&e.Kind==EnemyKind.Boss) {
                 Text(new Rect(300,8,360,23),DungeonGame.BossName,center,gold);
-                Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,new Color(.83f,.25f,.39f));
-                Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
+                Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,g.StolenElement==Element.None?new Color(.83f,.25f,.39f):ElementalVfx.Tint(g.StolenElement));
+                Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white);
+                if(g.BossStage==1)Text(new Rect(326,57,308,16),g.StolenElement==Element.Fire?"ASCENSÃO INFERNAL":g.StolenElement==Element.Ice?"ASCENSÃO GLACIAL":"ASCENSÃO TEMPESTUOSA",center,ElementalVfx.Tint(g.StolenElement)); break;
             }
             DrawMap(g);
             Text(new Rect(817,225,131,20),g.DifficultyName,center,gold);

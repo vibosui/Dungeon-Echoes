@@ -30,9 +30,7 @@ namespace MiniMyHeroes {
             life-=dt;
             if(imbued!=Element.None){trailClock-=dt;if(trailClock<=0){trailClock=.16f;ElementalVfx.Trail(transform.parent,old,velocity.normalized,imbued,.28f,false);}}
             Vector2 target=game.Player.transform.position;
-            Vector2 segment=pos-old;
-            float t=segment.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(target-old,segment)/segment.sqrMagnitude):0;
-            if(Vector2.Distance(old+segment*t,target)<radius+.28f) {
+            if(CombatRules.SegmentDistance(old,pos,target)<radius+.28f) {
                 if(fromBoss)game.BossHit(damage,imbued);else game.Player.Hurt(damage);
                 return false;
             }
