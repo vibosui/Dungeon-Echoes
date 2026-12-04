@@ -154,3 +154,5 @@ Importação opcional automatizada (PowerShell, na raiz): `powershell -Execution
 - Malak: rasterização por primitivas com cache de sprites de 256 px, sem arrays por pixel; pré-aquecimento em frames separados para a forma base no menu e para o elemento escolhido após a seleção. Redesign carmesim, espada maior, placas e detalhes distintos por elemento. Estátua refinada e filtro bilinear. Sem alteração no guerreiro.
 - Efeitos de dash e slam persistem mais; emissão de rastro limitada; pulsos de transformação menos frequentes. Banco de provocações sorteadas sem repetir imediatamente. Falas originais mantidas no banco, recuperação fixa.
 - Áudio: bancos opcionais de gravações em Resources/Sfx, variação de amostra e pitch, sons sintéticos de fallback menos tonais. Importação dos arquivos reais ainda necessária; consulte SFX.md. Perfil de desempenho e qualidade visual precisam de teste local.
+
+Correção de diálogo v0.7.1: a resposta do guerreiro ao recuperar o cristal corresponde à provocação sorteada de Malak aos 50% de vida, em vez de uma frase fixa. As falas e os tempos da cinemática permanecem independentes da lógica de combate.

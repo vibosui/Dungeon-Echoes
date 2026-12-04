@@ -12,6 +12,8 @@ namespace MiniMyHeroes {
         float nextTaunt;
         static readonly string[] IntroLines={"Seu fim ecoará nestas pedras.","O santuário será seu túmulo.","Outro mortal diante do abismo.","Até sua coragem será esquecida."};
         static readonly string[] TheftLines={"Você acha que é digno?","Esse poder nunca lhe pertenceu.","Observe a verdadeira força do cristal!"};
+        // Each reply corresponds to the provocation chosen at the 50% threshold.
+        static readonly string[] ReclaimLines={"Minha força fala por mim.","Então venha tomá-lo de novo!","Agora conheça a minha força!"};
         static readonly string[] Taunts={"Defenda-se!","Ajoelhe-se!","Não pode fugir para sempre.","Conheça a ruína!","Ainda resiste?"};
         static string Pick(string[] bank,ref int last){int k=Random.Range(0,bank.Length-(last>=0?1:0));if(k>=last&&last>=0)k++;last=k;return bank[k];}
         public void BossTaunt(int type){if(boss==null||Time.time<nextTaunt)return;nextTaunt=Time.time+6;Say(boss.transform,Pick(Taunts,ref lastTaunt),1.5f,true);}
@@ -33,7 +35,7 @@ namespace MiniMyHeroes {
             if(audio!=null)audio.Mix(Current==State.Menu,Room==RoomCount&&Current==State.Combat,IsCinematic,Current==State.Won||Current==State.Lost,dt);
         }
         void StartCinematic(State state,float duration) {
-            cinematicLine=state==State.BossIntro?Pick(IntroLines,ref lastIntro):state==State.Awakening?Pick(TheftLines,ref lastTheft):"Aparentemente eu sou!";
+            cinematicLine=state==State.BossIntro?Pick(IntroLines,ref lastIntro):state==State.Awakening?Pick(TheftLines,ref lastTheft):ReclaimLines[Mathf.Clamp(lastTheft,0,ReclaimLines.Length-1)];
             Current=state;cinematicDuration=duration;BossIntroRemaining=duration;voiceAt=0;spoken=0;cinematicBurst=0;transformed=false; speechTime=0;
             ClearCombatEffects();Player.CancelCombo();if(boss!=null)boss.CancelPattern();
             Sound(state==State.BossIntro?"charge":"crystal");
