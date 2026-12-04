@@ -160,3 +160,7 @@ Correção de diálogo v0.7.1: a resposta do guerreiro ao recuperar o cristal co
 ## v0.7.2 — impacto e ascensões
 
 Formas de Malak com silhuetas, materiais, mantos, capacetes e lâminas diferentes; camada animada reutilizável de chamas, cristais ou descargas. Cache de 256 px e pré-aquecimento preservados. Impactos direcionais com estrela de contato, recoil visual, tremor curto de câmera e camada sonora grave; não altera tempo global nem dano. Voz de habilidades em fonte separada, redução temporária da música e importador automático opcional de gravações (remaxim, CC BY-SA 3.0; detalhes em SFX.md). Nenhuma alteração no balanceamento. Testar Unity e áudio localmente.
+
+## v0.7.3 — polimento do santuário e transferência do cristal
+
+Preparação antecipada de sprites elementais em uma única corrotina, com intervalo entre quadros; modelos de seleção preparados individualmente na primeira sala/menu. O cristal escolhido é reaproveitado sem recarregar FBX ou materiais; o mesmo companheiro é reparentado na transferência aos 50% e aos 25%, com aura suspensa durante o voo e reativada no novo dono. Fallback preservado para casos sem companheiro. Nova estátua procedural de 256 px com penas sobrepostas, manto esculpido, auréola e gema. Sem alterações de balanceamento, áudio ou skins de Malak. Validar os três cristais, reinício e build; ganhos de desempenho dependem de medição local.

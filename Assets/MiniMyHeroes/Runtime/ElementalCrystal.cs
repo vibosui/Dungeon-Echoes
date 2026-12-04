@@ -8,6 +8,8 @@ namespace MiniMyHeroes {
         Transform pivot;
         bool thinLightning;
         Element element;
+        float originalHeight;
+        public void SetHeight(float height){transform.localScale=Vector3.one*(height/Mathf.Max(.01f,originalHeight));}
         SpriteRenderer fallback;
         public static ElementalCrystal Spawn(Transform parent,Element element,float height) {
             var root=new GameObject("Crystal "+element);
@@ -17,7 +19,7 @@ namespace MiniMyHeroes {
             return c;
         }
         void Build(Element element,float height) {
-            this.element=element;
+            this.element=element;originalHeight=height;
             var p=new GameObject("Rotating model pivot");
             p.transform.SetParent(transform,false);pivot=p.transform;
             var asset=Resources.Load<GameObject>("ElementalCrystals/Crystal_"+element);

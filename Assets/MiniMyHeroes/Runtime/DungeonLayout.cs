@@ -232,7 +232,7 @@ namespace MiniMyHeroes {
                 Box(group,"Marble sanctuary base",shrine,Vector2.one*1.72f,.18f,stone*.72f,8,room);
                 Box(group,"Carved marble pedestal",shrine,Vector2.one*1.15f,.34f,stone,12,room,false,.18f);
                 Box(group,"Marble cornice",shrine,Vector2.one*1.36f,.12f,new Color(.74f,.80f,.78f),16,room,false,.52f);
-                shrineAngel=Flat(group,"Winged goddess — carved marble",shrine,Vector2.one*3.05f,EnemyArt.Angel,Color.white,95);
+                shrineAngel=Flat(group,"Winged goddess — carved marble",shrine,Vector2.one*3.35f,EnemyArt.Angel,Color.white,95);
                 shrineAngel.sprite.texture.filterMode=FilterMode.Bilinear;
                 shrineAngel.transform.position=(Vector3)shrine+Vector3.back*.52f;
                 shrineGlow=DungeonVisuals.Glow(group,shrine,new Color(.32f,1,.70f,.48f),2.75f,-10);
@@ -265,7 +265,7 @@ namespace MiniMyHeroes {
             for(int i=0;i<5;i++){MoveGate(entries[i],dt);MoveGate(exits[i],dt);}
             if(shrineAngel!=null&&Camera.main!=null) {
                 shrineAngel.transform.rotation=Camera.main.transform.rotation;
-                shrineAngel.transform.position=(Vector3)ShrinePosition+Camera.main.transform.up*1.47f+Vector3.back*.52f;
+                shrineAngel.transform.position=(Vector3)ShrinePosition+Camera.main.transform.up*1.59f+Vector3.back*.52f;
                 shrineAngel.sortingOrder=player.y<ShrinePosition.y?90:118;
             }
             foreach(var v in foreground) {

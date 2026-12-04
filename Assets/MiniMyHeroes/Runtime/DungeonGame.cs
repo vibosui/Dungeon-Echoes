@@ -95,7 +95,7 @@ namespace MiniMyHeroes {
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.backgroundColor=new Color(.035f,.045f,.075f);
             audio=gameObject.AddComponent<EchoAudio>();
-            Restart(); ShowMenu(); StartCoroutine(EnemyArt.PrewarmGuardian(Element.None));
+            Restart(); ShowMenu(); StartCoroutine(PrewarmElementalArt());
         }
         void Restart() {
             if(arena!=null) {
@@ -131,6 +131,7 @@ namespace MiniMyHeroes {
             PositionCamera();
             Player.ResetPosition(new Vector2(0,-2.5f));
             SpawnWave(settings.firstWaveMelee,settings.firstWaveShooters);
+            BeginCrystalPreparation();
         }
         Transform Root(string name) {
             var g=new GameObject(name);
@@ -277,11 +278,14 @@ namespace MiniMyHeroes {
         }
         void Choose(Element e) {
             if(Current!=State.Choice)return;
-            Player.Element=e; Sound("crystal"); StartCoroutine(EnemyArt.PrewarmGuardian(e));
+            int index=(int)e-1;
+            if(index<0||index>=3)return;
+            Player.Element=e; Sound("crystal");
+            ElementalCrystal chosen=index<previews.Count?previews[index]:null;
+            if(companion!=null)Destroy(companion.gameObject);
+            companion=ElementalCompanion.Attach(Player.transform,e,settings,chosen);
             if(choiceModel!=null){choiceModel.SetActive(false);Destroy(choiceModel);choiceModel=null;}
             previews.Clear();
-            if(companion!=null)Destroy(companion.gameObject);
-            companion=ElementalCompanion.Attach(Player.transform,e,settings);
             ElementalVfx.Impact(effects,Player.transform.position,e,true);
             OpenExit();
         }
@@ -543,15 +547,39 @@ namespace MiniMyHeroes {
         public void Pulse(Vector2 p,Color c,float size) {
             DungeonVisuals.Burst(effects,p,c,size,.25f,false);
         }
-        void ShowArtifact() {
-            choiceModel=new GameObject("Elemental selection — custom Blender crystals");
-            choiceModel.transform.SetParent(arena,false);
-            previews.Clear();
-            for(int i=1;i<=3;i++) {
-                var crystal=ElementalCrystal.Spawn(choiceModel.transform,(Element)i,1.55f);
-                previews.Add(crystal);
+        System.Collections.IEnumerator PrewarmElementalArt() {
+            yield return null;
+            for(int i=0;i<=3;i++){
+                var e=(Element)i;
+                for(int k=0;k<4;k++)ElementalVfx.ParticleArt(e,k);
+                ElementalVfx.EnergyArt(e);
+                yield return new WaitForSecondsRealtime(.12f);
+                var job=EnemyArt.PrewarmGuardian(e);
+                while(job.MoveNext())yield return new WaitForSecondsRealtime(.12f);
             }
+        }
+        void BeginCrystalPreparation() {
+            choiceModel=new GameObject("Prepared elemental previews");
+            choiceModel.transform.SetParent(arena,false);
+            StartCoroutine(PrepareCrystalPreviews(choiceModel));
+        }
+        System.Collections.IEnumerator PrepareCrystalPreviews(GameObject owner) {
+            yield return null;
+            while(owner!=null&&owner==choiceModel&&Current!=State.Choice&&previews.Count<3){
+                AddCrystalPreview(false);
+                yield return new WaitForSecondsRealtime(.18f);
+            }
+        }
+        void AddCrystalPreview(bool visible) {
+            var crystal=ElementalCrystal.Spawn(choiceModel.transform,(Element)(previews.Count+1),1.55f);
+            crystal.gameObject.SetActive(visible);
+            previews.Add(crystal);
+        }
+        void ShowArtifact() {
+            if(choiceModel==null)BeginCrystalPreparation();
+            while(previews.Count<3)AddCrystalPreview(false);
             PlacePreviews();
+            foreach(var crystal in previews)if(crystal!=null)crystal.gameObject.SetActive(true);
         }
         void PlacePreviews() {
             if(cam==null)return;

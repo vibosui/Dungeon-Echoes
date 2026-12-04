@@ -50,10 +50,12 @@ namespace MiniMyHeroes {
             if(!phase.Pending||boss==null||Current!=State.Combat)return false;
             if(phase.Stage==0)selectedElement=Player.Element;
             phase.Advance(selectedElement);
-            if(companion!=null){companion.gameObject.SetActive(false);Destroy(companion.gameObject);companion=null;}
             Player.Element=Element.None;
             StartCinematic(phase.Stage==1?State.Awakening:State.Reclaim,phase.Stage==1?4.4f:2.8f);
-            if(selectedElement!=Element.None)transferCrystal=ElementalCrystal.Spawn(effects,selectedElement,settings.crystalSize*1.35f);
+            if(companion!=null){
+                companion.BeginTransfer(effects,settings.crystalSize*1.35f);
+                transferCrystal=companion.Crystal;
+            }else if(selectedElement!=Element.None)transferCrystal=ElementalCrystal.Spawn(effects,selectedElement,settings.crystalSize*1.35f);
             if(phase.Stage==1&&selectedElement!=Element.None)awakeningVfx=AwakeningVfx.Create(effects,boss.transform,selectedElement);
             return true;
         }
@@ -76,8 +78,11 @@ namespace MiniMyHeroes {
             if(Current==State.Awakening&&elapsed>1.45f) {
                 if(!transformed){
                     transformed=true;
-                    if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}
-                    if(boss!=null&&StolenElement!=Element.None)companion=ElementalCompanion.Attach(boss.transform,StolenElement,settings);
+                    if(boss!=null&&StolenElement!=Element.None){
+                        if(companion!=null)companion.FinishTransfer(boss.transform);
+                        else companion=ElementalCompanion.Attach(boss.transform,StolenElement,settings,transferCrystal);
+                        transferCrystal=null;
+                    }
                     Sound("awaken");
                 }
                 cinematicBurst-=dt;
@@ -90,11 +95,14 @@ namespace MiniMyHeroes {
             }
             if(Current==State.Reclaim&&!transformed&&elapsed>1.0f){
                 transformed=true;Player.Element=selectedElement;
-                if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}
-                if(selectedElement!=Element.None)companion=ElementalCompanion.Attach(Player.transform,selectedElement,settings);
+                if(selectedElement!=Element.None){
+                    if(companion!=null)companion.FinishTransfer(Player.transform);
+                    else companion=ElementalCompanion.Attach(Player.transform,selectedElement,settings,transferCrystal);
+                    transferCrystal=null;
+                }
                 ElementalVfx.Impact(effects,Player.transform.position,selectedElement,true);Sound("awaken");
             }
-            if(BossIntroRemaining<=0){if(awakeningVfx!=null){Destroy(awakeningVfx.gameObject);awakeningVfx=null;}if(transferCrystal!=null){Destroy(transferCrystal.gameObject);transferCrystal=null;}Current=State.Combat;Sound("door");}
+            if(BossIntroRemaining<=0){if(awakeningVfx!=null){Destroy(awakeningVfx.gameObject);awakeningVfx=null;}if(transferCrystal!=null){if(companion!=null)companion.FinishTransfer(Current==State.Awakening&&boss!=null?boss.transform:Player.transform);else Destroy(transferCrystal.gameObject);transferCrystal=null;}Current=State.Combat;Sound("door");}
         }
         public void BossHit(float amount)=>BossHit(amount,StolenElement);
         public void BossHit(float amount,Element element) {

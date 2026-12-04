@@ -241,33 +241,7 @@ namespace MiniMyHeroes {
             if(x>=4&&x<=17&&dy<4.5f-(x-4)*.16f)return Hex("CFD7BB");
             return Color.clear;
         });
-        public static Sprite Angel=>PrototypeArt.Make("v071_angel_marble",256,256,(x,y)=>{
-            Vector2 p=new Vector2((x-127.5f)/127.5f,(y-127.5f)/127.5f);
-            float ax=Mathf.Abs(p.x);Color c=Color.clear;
-            Color shadow=Hex("536D77"),mid=Hex("A7C4C6"),light=Hex("E3E9DD");
-            for(int k=0;k<15;k++){
-                Vector2 a=new Vector2(.13f+k*.027f,.27f+k*.013f),b=new Vector2(.94f-k*.021f,.86f-k*.087f);
-                float d=Segment(new Vector2(ax,p.y),a,b);
-                if(d<.054f)c=Color.Lerp(shadow,light,Mathf.Clamp01(.98f-d*13-p.x*.18f));
-            }
-            float robe=.15f+Mathf.Clamp01((.24f-p.y)/.95f)*.24f;
-            if(p.y<.30f&&p.y>-.91f&&ax<robe){
-                float fold=.5f+.5f*Mathf.Sin(p.x*46+p.y*5+.4f*Mathf.Sin(p.y*9));
-                c=Color.Lerp(shadow,light,.42f+.32f*fold-.16f*p.x);
-            }
-            if(Segment(p,new Vector2(-.15f,.19f),new Vector2(0,-.02f))<.085f||Segment(p,new Vector2(.15f,.19f),new Vector2(0,-.02f))<.085f)c=mid;
-            if(new Vector2(p.x/.145f,(p.y-.43f)/.19f).sqrMagnitude<1)c=Color.Lerp(mid,light,.65f-p.x*1.9f);
-            if(Mathf.Abs(Vector2.Distance(p,new Vector2(0,.47f))-.245f)<.017f&&p.y>.37f)c=Hex("E1C68D");
-            if(Vector2.Distance(p,new Vector2(0,.04f))<.053f)c=Hex("C6FFDB");
-            if(Mathf.Abs(p.y-.26f)<.013f&&ax<.13f)c=Hex("D5B785");
-            if(p.y>.39f&&p.y<.44f&&Mathf.Abs(ax-.052f)<.017f)c=shadow;
-            if(p.y>.45f&&p.y<.62f&&ax<.16f&&ax>.085f+.03f*Mathf.Cos(p.y*30))c=Color.Lerp(shadow,mid,.65f);
-            if(p.y<.20f&&p.y>-.30f&&Mathf.Abs(ax-(.07f+.12f*(.20f-p.y)))<.009f)c=Hex("D6C39C");
-            if(Mathf.Abs(p.y+.65f)<.012f&&ax<robe*.88f)c=Color.Lerp(mid,light,.5f);
-            if(Mathf.Abs(p.y+.86f)<.016f&&ax<.32f)c=Hex("D5B785");
-            if(c.a>0){float n=.96f+.08f*Mathf.Repeat(Mathf.Sin(x*13.1f+y*39.2f)*123.7f,1);c=new Color(c.r*n,c.g*n,c.b*n,1);}
-            return c;
-        });
+        public static Sprite Angel=>ShrineArt.Statue;
         public static Sprite Disc=>PrototypeArt.Make("v06_warning_disc",64,64,(x,y)=>new Vector2(x-31.5f,y-31.5f).magnitude<=31?Color.white:Color.clear);
         public static Sprite Outline=>PrototypeArt.Make("v06_warning_outline",64,64,(x,y)=>{float r=new Vector2(x-31.5f,y-31.5f).magnitude;return r<=31&&r>=28?Color.white:Color.clear;});
         public static Sprite HealingCross=>PrototypeArt.Make("v06_heal_cross",24,24,(x,y)=>((x>=9&&x<=14&&y>=3&&y<=20)||(y>=9&&y<=14&&x>=3&&x<=20))?Color.white:Color.clear);

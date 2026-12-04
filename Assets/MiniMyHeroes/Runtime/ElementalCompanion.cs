@@ -8,13 +8,28 @@ namespace MiniMyHeroes {
         SpriteRenderer glow;
         SpriteRenderer[] motes;
         float angle,age,arcClock;
-        public static ElementalCompanion Attach(Transform player,Element e,DungeonSettings s) {
+        bool transferring;
+        public ElementalCrystal Crystal=>crystal;
+        public void BeginTransfer(Transform parent,float height){
+            transferring=true;transform.SetParent(parent,true);crystal.SetHeight(height);glow.enabled=false;
+            foreach(var m in motes)m.enabled=false;
+        }
+        public void FinishTransfer(Transform owner){
+            transform.SetParent(owner,false);transform.localPosition=Vector3.zero;transform.localRotation=Quaternion.identity;transform.localScale=Vector3.one;
+            crystal.SetHeight(Mathf.Clamp(settings.crystalSize,.35f,1.2f));transferring=false;arcClock=0;
+        }
+        public static ElementalCompanion Attach(Transform player,Element e,DungeonSettings s,ElementalCrystal prepared=null) {
             var root=new GameObject("Elemental companion — "+e);
             root.transform.SetParent(player,false);
-            var c=root.AddComponent<ElementalCompanion>();c.settings=s;c.element=e;c.Build();return c;
+            var c=root.AddComponent<ElementalCompanion>();c.settings=s;c.element=e;c.Build(prepared);return c;
         }
-        void Build() {
-            crystal=ElementalCrystal.Spawn(transform,element,Mathf.Clamp(settings.crystalSize,.35f,1.2f));
+        void Build(ElementalCrystal prepared) {
+            float height=Mathf.Clamp(settings.crystalSize,.35f,1.2f);
+            if(prepared!=null){
+                crystal=prepared;crystal.transform.SetParent(transform,false);
+                crystal.transform.localPosition=Vector3.zero;crystal.transform.localRotation=Quaternion.identity;
+                crystal.SetHeight(height);crystal.gameObject.SetActive(true);
+            }else crystal=ElementalCrystal.Spawn(transform,element,height);
             glow=DungeonVisuals.Glow(transform,transform.position,ElementalVfx.Tint(element),2.8f,-3);
             int count=element==Element.Lightning?0:element==Element.Fire?15:12;
             motes=new SpriteRenderer[count];
@@ -24,6 +39,7 @@ namespace MiniMyHeroes {
             }
         }
         void LateUpdate() {
+            if(transferring||crystal==null)return;
             age+=Time.deltaTime;angle+=Time.deltaTime*Mathf.Clamp(settings.crystalOrbitSpeed,20,180);
             Camera cam=Camera.main;Quaternion rotation=cam!=null?cam.transform.rotation:Quaternion.identity;
             float a=angle*Mathf.Deg2Rad;
