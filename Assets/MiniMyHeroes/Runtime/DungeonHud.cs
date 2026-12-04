@@ -15,49 +15,64 @@ namespace MiniMyHeroes {
             tiny=new GUIStyle(label){fontSize=10};
         }
         static void Text(Rect r,string value,GUIStyle style,Color color) { style.normal.textColor=color; GUI.Label(r,value,style); }
-        void Skill(float x,string key,string name,float remaining,float total,Color color) {
-            var r=new Rect(x,477,117,48); Panel(r);
-            Text(new Rect(x+6,480,110,17),key+"  "+name,tiny,color);
-            Text(new Rect(x+2,492,113,22),remaining<=0?"PRONTO":remaining.ToString("0.0")+" s",center,remaining<=0?Color.white:muted);
-            Bar(new Rect(x+6,516,105,4),1-remaining/Mathf.Max(.01f,total),color);
+        void Skill(float x,string key,string name,float remaining,float total,Color color,int icon,bool available) {
+            Rect r=new Rect(x,458,64,64);
+            GUI.DrawTexture(r,HudArt.Frame.texture);
+            Color old=GUI.color;GUI.color=available?color:new Color(.48f,.49f,.53f);
+            GUI.DrawTexture(new Rect(x+9,467,46,46),(icon==4?UpgradeArt.Emblem(AttackUpgrade.Wide):icon==5?UpgradeArt.Emblem(AttackUpgrade.Energy):HudArt.Icon(icon)).texture);GUI.color=old;
+            if(remaining>0) {
+                float portion=Mathf.Clamp01(remaining/Mathf.Max(.01f,total));
+                Fill(new Rect(x+5,463,54,54*portion),new Color(.015f,.018f,.028f,.73f));
+                Text(new Rect(x,476,64,25),remaining.ToString("0.0"),center,Color.white);
+            }
+            Text(new Rect(x,441,64,16),name,tiny,color);
+            Text(new Rect(x,520,64,16),key,tiny,muted);
+        }
+        void Vital(float x,float y,float w,float fraction,Color tint,string text) {
+            Fill(new Rect(x-2,y-2,w+4,16),new Color(.06f,.05f,.07f,.9f));
+            Fill(new Rect(x,y,w,12),new Color(.15f,.13f,.16f,.85f));
+            Fill(new Rect(x,y,w*Mathf.Clamp01(fraction),12),tint);
+            Fill(new Rect(x,y,w*Mathf.Clamp01(fraction),2),Color.Lerp(tint,Color.white,.38f));
+            Text(new Rect(x,y-2,w,16),text,center,Color.white);
         }
         public void Draw(DungeonGame g,List<DungeonEnemy> enemies) {
             Init(); var p=g.Player; var s=g.settings;
-            Panel(new Rect(12,8,246,70));
-            Text(new Rect(20,10,236,21),"DUNGEON ECHOES",title,gold);
-            Bar(new Rect(20,34,230,19),p.Health/p.MaxHealth,new Color(.25f,.73f,.42f));
-            Text(new Rect(20,34,230,19),"HP  "+Mathf.CeilToInt(p.Health)+" / "+Mathf.CeilToInt(p.MaxHealth),center,Color.white);
-            Bar(new Rect(20,56,230,16),(float)p.XP/p.XPGoal,new Color(.53f,.42f,.91f));
-            Text(new Rect(20,56,230,16),"LV "+p.Level+"  ·  XP "+p.XP+" / "+p.XPGoal,center,Color.white);
-            Panel(new Rect(720,8,228,67));
-            Text(new Rect(728,11,214,19),"FASE "+g.Phase+"  /  SALA "+g.Room+"  ·  "+g.EnemyCount+" inimigos",label,Color.white);
-            Text(new Rect(728,31,214,19),"Artefato: "+(p.Element==Element.None?"Nenhum":p.Element==Element.Fire?"Fogo":p.Element==Element.Ice?"Gelo":"Raio"),label,muted);
-            Text(new Rect(728,50,214,19),"Ataque: "+(p.Upgrade==AttackUpgrade.Wide?"Amplo":p.Upgrade==AttackUpgrade.Energy?"Energia":"Normal"),label,gold);
-            Skill(12,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.71f,.85f,1));
-            Skill(135,"Q","CURA",p.HealReady,s.healCooldown,new Color(.34f,1,.48f));
-            Skill(258,"E / RMB","COMBO",p.ComboReady,s.comboCooldown,gold);
-            Text(new Rect(12,525,460,14),"WASD: mover  ·  Mouse: mirar  ·  R: reiniciar",tiny,muted);
-            float y=478;
-            if(p.SpeedBuff>0) { Text(new Rect(720,y,228,22),"VELOCIDADE  +"+(s.speedOrbBonus*100).ToString("0")+"%  ·  "+p.SpeedBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Speed)); y+=22; }
-            if(p.HasteBuff>0) Text(new Rect(720,y,228,22),"RECARGA  +"+(s.hasteOrbBonus*100).ToString("0")+"%  ·  "+p.HasteBuff.ToString("0.0")+"s",label,OrbDrop.Tint(OrbKind.Haste));
+            Text(new Rect(18,7,240,20),"DUNGEON ECHOES",title,gold);
+            Vital(20,32,210,p.Health/p.MaxHealth,new Color(.30f,.66f,.40f),Mathf.CeilToInt(p.Health)+" / "+Mathf.CeilToInt(p.MaxHealth)+" HP");
+            Vital(20,50,210,p.Resource.Current/p.Resource.Max,new Color(.78f,.40f,.18f),"ÍMPETO  "+Mathf.FloorToInt(p.Resource.Current));
+            Vital(20,68,210,(float)p.XP/p.XPGoal,new Color(.48f,.38f,.75f),"NÍVEL "+p.Level);
+            Text(new Rect(742,8,212,21),"SALA "+g.Room+"  ·  "+g.EnemyCount+" inimigos",center,muted);
+            Text(new Rect(742,29,212,21),p.Element==Element.None?(g.StolenElement!=Element.None?"Cristal roubado":"Sem cristal"):p.Element==Element.Fire?"Cristal de fogo":p.Element==Element.Ice?"Cristal de gelo":"Cristal de raio",center,gold);
+            Skill(370,"LMB",p.Upgrade==AttackUpgrade.Energy?"ENERGIA":p.Upgrade==AttackUpgrade.Wide?"AMPLO":"CORTE",p.BasicReady,s.basicCooldown,new Color(.77f,.88f,1),p.Upgrade==AttackUpgrade.Wide?4:p.Upgrade==AttackUpgrade.Energy?5:0,true);
+            Skill(448,"Q","FÚRIA",p.FuryReady,s.furyMinimumCooldown,new Color(1,.38f,.42f),1,p.Resource.CanSpend(s.furyCost)&&p.FuryRemaining<=0);
+            Skill(526,"E","COMBO",p.ComboReady,s.comboMinimumCooldown,gold,2,p.Resource.CanSpend(s.comboCost));
+            if(p.FuryRemaining>0)Bar(new Rect(448,437,64,4),p.FuryRemaining/s.furyDuration,new Color(1,.25f,.38f));
+            if(p.SpeedBuff>0) {
+                Color prev=GUI.color;GUI.color=OrbDrop.Tint(OrbKind.Speed);
+                GUI.DrawTexture(new Rect(26,90,28,28),HudArt.Icon(3).texture);GUI.color=prev;
+                Text(new Rect(56,91,56,24),p.SpeedBuff.ToString("0.0")+"s",tiny,muted);
+            }
+            Text(new Rect(12,522,340,16),"WASD  ·  Mouse  ·  R reiniciar",tiny,muted);
             foreach(var e in enemies)if(e!=null&&e.Kind==EnemyKind.Boss) {
-                Panel(new Rect(316,8,328,55)); Text(new Rect(316,11,328,21),"GUARDIÃO DO SANTUÁRIO",center,gold);
-                Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,new Color(.83f,.25f,.39f));
-                Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white); break;
+                Text(new Rect(300,8,360,23),DungeonGame.BossName,center,gold);
+                Bar(new Rect(326,34,308,20),e.Health/e.MaxHealth,g.StolenElement==Element.None?new Color(.83f,.25f,.39f):ElementalVfx.Tint(g.StolenElement));
+                Text(new Rect(326,34,308,20),Mathf.CeilToInt(e.Health)+" / "+Mathf.CeilToInt(e.MaxHealth),center,Color.white);
+                if(g.BossStage==1)Text(new Rect(326,57,308,16),g.StolenElement==Element.Fire?"ASCENSÃO INFERNAL":g.StolenElement==Element.Ice?"ASCENSÃO GLACIAL":"ASCENSÃO TEMPESTUOSA",center,ElementalVfx.Tint(g.StolenElement)); break;
             }
             DrawMap(g);
+            Text(new Rect(817,225,131,20),g.DifficultyName,center,gold);
             if(g.TransitionRemaining>0) {
                 float alpha=Mathf.Min(1,g.TransitionRemaining*2);
                 Fill(new Rect(305,122,350,45),new Color(.035f,.045f,.065f,.80f*alpha));
                 Text(new Rect(305,125,350,35),g.RoomTitle,center,new Color(gold.r,gold.g,gold.b,alpha));
             }
             Text(new Rect(12,455,350,20),"SEQUÊNCIA  "+(g.NextBasicStage+1)+" / 3  ·  "+(g.NextBasicStage==0?"CORTE":g.NextBasicStage==1?"VARREDURA":"ESTOCADA"),label,gold);
-            if(g.Current==DungeonGame.State.Combat&&g.InRespite) Text(new Rect(305,94,350,23),"ANTECÂMARA  ·  Prepare-se para o guardião",center,gold);
+            if(g.Current==DungeonGame.State.Combat&&g.InRespite) Text(new Rect(220,94,520,23),g.ShrineUsed?"SANTUÁRIO UTILIZADO  ·  Boa sorte!":"SANTUÁRIO  ·  Aproxime-se da estátua para restaurar HP e recargas",center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.ExitOpen) Text(new Rect(305,94,350,23),g.PassageReady?"PORTA ABERTA  ·  Siga para "+g.ExitLabel:"ABRINDO O PORTÃO…",center,gold);
             else if(g.Current==DungeonGame.State.Combat&&g.BreakRemaining>0) Text(new Rect(320,94,320,23),"ÁREA LIMPA  ·  Recolha os orbes",center,gold);
         }
         void DrawMap(DungeonGame g) {
-            Panel(new Rect(817,82,131,141));
+            Fill(new Rect(817,82,131,141),new Color(.04f,.055f,.08f,.55f));
             Text(new Rect(819,85,126,18),"MASMORRA",center,gold);
             const float x0=840, y0=197, sx=62, sy=30;
             for(int room=1;room<DungeonGame.RoomCount;room++) {

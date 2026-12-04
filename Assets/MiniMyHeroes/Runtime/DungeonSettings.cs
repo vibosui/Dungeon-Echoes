@@ -25,14 +25,39 @@ namespace MiniMyHeroes {
         [Min(.2f)] public float comboResetWindow=1.05f;
         [Header("Impact")]
         [Min(0)] public float hitStagger=.035f, hitKnockback=.24f;
-        [Header("Heal")]
-        [Range(0,1)] public float healFraction = .25f;
-        [Min(.1f)] public float healCooldown = 20;
+        [Header("Fury (Q)")]
+        [Min(.1f)] public float furyDuration=6f, furyCooldown=20f;
+        [Range(0,1)] public float furyLifesteal=.25f;
+        [Min(0)] public float levelHealthBonus=20f;
+        [Header("Secondary resource / Impeto")]
+        [Range(0,100)] public float furyCost=35, comboCost=45;
+        [Min(.1f)] public float furyMinimumCooldown=2, comboMinimumCooldown=1.5f;
+        [Header("Encounter scaling")]
+        [Range(0,.5f)] public float roomHealthStep=.16f;
+        [Range(.1f,1f)] public float energyBalanceFactor=.80f;
+        [Header("Guardian — special attacks")]
+        [Min(.5f)] public float bossIntroDuration=3.2f;
+        [Min(.3f)] public float bossLeapWarning=1.1f;
+        [Min(.3f)] public float bossLeapRadius=1.85f;
+        [Min(0)] public float bossLeapDamage=23f;
+        [Header("Guardian — elemental ascension")]
+        [Range(0,1)] public float bossAwakeningHeal=.25f;
+        [Min(0)] public float bossFireZoneDamage=14f,bossIceLaneDamage=24f,bossLightningStrikeDamage=18f;
+        [Min(.3f)] public float bossFireWarning=.9f,bossIceWarning=1.25f,bossLightningWarning=.85f;
+        [Min(.5f)] public float bossFireDuration=2.2f;
+        [Min(.8f)] public float bossFireZoneRadius=1.85f;
+        [Min(.5f)] public float bossLightningRadius=1.65f;
+        [Min(.25f)] public float bossLightningLaneHalfWidth=.62f;
         [Header("Triple combo")]
         [Min(0)] public float comboFlatDamage = 12;
         [Range(0,1)] public float comboMaxHealthFraction = .03f;
         [Min(.1f)] public float comboRange = 2.6f, comboCooldown = 12, comboInterval = .22f;
         [Range(1,360)] public float comboAngle = 140;
+        [Header("Elemental companion (visual only)")]
+        [Range(.65f,2f)] public float crystalOrbitRadius=1.25f;
+        [Range(.35f,1.2f)] public float crystalSize=.78f;
+        [Range(20,180)] public float crystalOrbitSpeed=95f;
+        public bool elementalAura=true;
         [Header("Artifacts")]
         [Min(0)] public float fireDps = 8;
         [Min(.1f)] public float fireDuration = 3, iceDuration = 2, lightningRadius = 3;
