@@ -29,7 +29,7 @@ namespace MiniMyHeroes {
             stagger=Mathf.Max(stagger,s.hitStagger);
             push=direction*Mathf.Max(0,s.hitKnockback)*14f;
         }
-        float pendingBurn, burnTextAt;
+        float pendingBurn, burnTextAt, statusVfxClock;
         public void Init(DungeonGame g,EnemyKind kind) {
             game=g;
             s=g.settings;
@@ -52,6 +52,11 @@ namespace MiniMyHeroes {
             }
             if(pendingBurn>0 && (burnTime<=0 || Time.time>=burnTextAt))FlushBurn();
             slowTime=Mathf.Max(0,slowTime-dt);
+            statusVfxClock-=dt;
+            if(statusVfxClock<=0&&(burnTime>0||slowTime>0)) {
+                statusVfxClock=.19f;
+                ElementalVfx.Status(transform,Radius,burnTime>0?Element.Fire:Element.Ice);
+            }
             flashTime=Mathf.Max(0,flashTime-dt);
             visual.color=flashTime>0?Color.Lerp(new Color(1,.45f,.4f),Color.white,Mathf.Clamp01(flashTime/.10f)):slowTime>0?new Color(.5f,.85f,1):burnTime>0?new Color(1,.65f,.35f):Kind==EnemyKind.Shooter?new Color(.75f,.7f,1):Color.white;
             Vector2 p=transform.position, delta=(Vector2)game.Player.transform.position-p;

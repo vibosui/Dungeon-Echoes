@@ -58,6 +58,8 @@ namespace MiniMyHeroes {
         public int EnemyCount => enemies.Count;
         Camera cam;
         GameObject choiceModel;
+        ElementalCompanion companion;
+        readonly List<ElementalCrystal> previews=new List<ElementalCrystal>();
         GUIStyle header, small, center, button;
         void Awake() {
             if(settings==null)settings=ScriptableObject.CreateInstance<DungeonSettings>();
@@ -90,7 +92,7 @@ namespace MiniMyHeroes {
             feedback.Clear();
             breakRemaining=-1; swingCount=0; basicStage=0; specialStage=0; lastBasic=-100f; exitOpen=false;
             arena=null;
-            choiceModel=null;
+            choiceModel=null; companion=null; previews.Clear();
             actors=Root("Actors");
             effects=Root("Effects");
             var p=new GameObject("Warrior");
@@ -230,6 +232,11 @@ namespace MiniMyHeroes {
         void Choose(Element e) {
             if(Current!=State.Choice)return;
             Player.Element=e;
+            if(choiceModel!=null){choiceModel.SetActive(false);Destroy(choiceModel);choiceModel=null;}
+            previews.Clear();
+            if(companion!=null)Destroy(companion.gameObject);
+            companion=ElementalCompanion.Attach(Player.transform,e,settings);
+            ElementalVfx.Impact(effects,Player.transform.position,e,true);
             OpenExit();
         }
         void PositionCamera() {
@@ -245,6 +252,7 @@ namespace MiniMyHeroes {
             }
             cameraFocus=Vector2.SmoothDamp(cameraFocus,target,ref cameraVelocity,.18f,32f,Time.deltaTime);
             PositionCamera();
+            if(Current==State.Choice)PlacePreviews();
         }
         void ClearBullets() {
             foreach(var b in bullets)if(b!=null)Destroy(b.gameObject);
@@ -385,7 +393,7 @@ namespace MiniMyHeroes {
             float duration=Mathf.Max(.05f,settings.slashDuration*(stage==0?.85f:stage==1?1f:1.14f));
             if(combo)duration=Mathf.Min(duration,Mathf.Max(.05f,settings.comboInterval*.92f));
             Color color=player.Element==Element.None&&combo?new Color(1,.75f,.35f):ElementColor(player.Element);
-            SlashEffect.Play(effects,player.transform,player.Aim,energy?range*.72f:range,angle,color,duration,stage==1,stage,combo);
+            SlashEffect.Play(effects,player.transform,player.Aim,energy?range*.72f:range,angle,color,duration,stage==1,stage,combo,player.Element);
             if(combo)DungeonVisuals.Burst(effects,player.transform.position,color,.65f+stage*.20f,.23f,stage==2);
             strikes.Add(new PendingStrike{dir=player.Aim,combo=combo,energy=energy,stage=stage,range=range,angle=angle,multiplier=multiplier,element=player.Element,remaining=duration*(stage==2?.51f:.44f)});
         }
@@ -453,9 +461,8 @@ namespace MiniMyHeroes {
             }if(best!=null) {
                 Vector2 from=source.transform.position,to=best.transform.position;
                 best.Hurt(dmg*settings.lightningFraction);
-                var line=PrototypeArt.Shape("Lightning",effects,(from+to)*.5f,new Vector2(distance,.07f),PrototypeArt.Square,ElementColor(Element.Lightning),121);
-                line.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(to.y-from.y,to.x-from.x)*Mathf.Rad2Deg);
-                Destroy(line,.16f);
+                ElementalVfx.Bolt(effects,from,to,.20f,true);
+                ElementalVfx.Impact(effects,to,Element.Lightning,false);
             }
         }
         static Color ElementColor(Element e) {
@@ -470,13 +477,27 @@ namespace MiniMyHeroes {
             DungeonVisuals.Burst(effects,p,c,size,.25f,false);
         }
         void ShowArtifact() {
-            if(artifactModel!=null) {
-                choiceModel=Instantiate(artifactModel,arena);
-                choiceModel.name="Blender artifact";
-                choiceModel.transform.position=new Vector3(Center.x,Center.y+3.0f,-.5f);
-                choiceModel.transform.localScale=Vector3.one*1.3f;
-                choiceModel.transform.rotation=Quaternion.Euler(0,25,0);
-            }else choiceModel=PrototypeArt.Shape("Artifact placeholder",arena,Center+Vector2.up*3.6f,Vector2.one*1.2f,PrototypeArt.Orb,ElementColor(Element.Lightning),12);
+            choiceModel=new GameObject("Elemental selection — custom Blender crystals");
+            choiceModel.transform.SetParent(arena,false);
+            previews.Clear();
+            for(int i=1;i<=3;i++) {
+                var crystal=ElementalCrystal.Spawn(choiceModel.transform,(Element)i,1.55f);
+                previews.Add(crystal);
+            }
+            PlacePreviews();
+        }
+        void PlacePreviews() {
+            if(cam==null)return;
+            float scale=Mathf.Min(Screen.width/960f,Screen.height/540f);
+            for(int i=0;i<previews.Count;i++) {
+                if(previews[i]==null)continue;
+                Vector2 gui=new Vector2(250+i*230,197);
+                Vector2 pixel=new Vector2((Screen.width-960*scale)*.5f+gui.x*scale,
+                    Screen.height-(Screen.height-540*scale)*.5f-gui.y*scale);
+                Ray ray=cam.ScreenPointToRay(pixel);
+                if(new Plane(Vector3.forward,new Vector3(0,0,-1.6f)).Raycast(ray,out float distance))
+                    previews[i].SetPose(ray.GetPoint(distance),cam.transform.rotation,Time.time*55+i*45,145);
+            }
         }
         void Styles() {
             if(header!=null)return;
@@ -503,12 +524,13 @@ namespace MiniMyHeroes {
             hud.Draw(this,enemies);
 
             if(Current==State.Choice) {
-                GUI.Box(new Rect(120,142,720,244),"");
-                GUI.Label(new Rect(130,155,700,44),"ESCOLHA UM ARTEFATO",center);
-                GUI.Label(new Rect(148,200,670,30),"Seus ataques básicos e o combo ganham um efeito elemental até o fim da partida.",small);
-                if(GUI.Button(new Rect(145,245,210,100),"1 - FOGO\nQueimadura",button))Choose(Element.Fire);
-                else if(GUI.Button(new Rect(375,245,210,100),"2 - GELO\nLentidão",button))Choose(Element.Ice);
-                else if(GUI.Button(new Rect(605,245,210,100),"3 - RAIO\nDano em cadeia",button))Choose(Element.Lightning);
+                GUI.Box(new Rect(120,103,720,46),"");
+                GUI.Label(new Rect(130,103,700,44),"ESCOLHA SEU CRISTAL ELEMENTAL",center);
+                GUI.Box(new Rect(120,253,720,144),"");
+                GUI.Label(new Rect(148,257,670,28),"O cristal acompanha o guerreiro e imbui seus golpes até o fim da partida.",small);
+                if(GUI.Button(new Rect(145,289,210,91),"1 - FOGO\nQueimadura",button))Choose(Element.Fire);
+                else if(GUI.Button(new Rect(375,289,210,91),"2 - GELO\nLentidão",button))Choose(Element.Ice);
+                else if(GUI.Button(new Rect(605,289,210,91),"3 - RAIO\nDano em cadeia",button))Choose(Element.Lightning);
             }
             if(Current==State.UpgradeChoice) {
                 GUI.Box(new Rect(155,142,650,258),"");

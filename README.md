@@ -1,6 +1,6 @@
 # Dungeon Echoes
 
-**Versão 0.4 — relatório de progresso do projeto final**
+**Versão 0.5 — Elemental Awakening (em validação)**
 
 Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Opção 1 — jogo no Unity). Dungeon Echoes é um RPG de ação para computador, inspirado em My Heroes, com elementos de dungeon crawler, bullet hell e roguelite. O cenário adota uma perspectiva 2.5D inspirada em Hades.
 
@@ -25,11 +25,15 @@ Os vídeos são armazenados com Git LFS. Caso a prévia não esteja disponível 
 
 A estrutura da masmorra é gerada por scripts C#. A lógica de combate e colisão permanece em duas dimensões, enquanto a representação visual utiliza câmera ortográfica inclinada e elementos com volume. A iluminação ambiental é estilizada por sprites e efeitos animados.
 
+## v0.5 — Cristais elementais personalizados
+
+Os três cristais de fogo, gelo e raio foram modelados manualmente no Blender pelo desenvolvedor. Os arquivos editáveis estão em [Blender/Crystals](Blender/Crystals/), e os FBX foram integrados ao código do jogo em `Assets/MiniMyHeroes/Art/Models/Resources/ElementalCrystals/`, preservando os GUIDs originais. O cristal escolhido orbita, flutua e gira ao redor do guerreiro. Auras, cortes, projéteis e impactos possuem formas e partículas distintas por elemento. O código não altera o dano, a cura ou os efeitos de status existentes.
+
+Os vídeos em Records correspondem ao relatório de progresso anterior; o vídeo final será gravado após a validação da v0.5.
+
 ## O que ainda falta
 
-**A modelagem do objeto 3D personalizado no Blender, requisito obrigatório da disciplina, ainda está pendente.** Os recursos experimentais de modelagem presentes no repositório não representam a conclusão dessa etapa. O objeto definitivo deverá ser modelado e integrado ao jogo.
-
-Também estão previstas melhorias nas animações, refinamento artístico, balanceamento, testes finais e geração da versão executável.
+Validar a importação e renderização dos três modelos personalizados no Unity e no executável, testar as seis combinações de elemento e aprimoramento, realizar o balanceamento final e gravar o vídeo de apresentação.
 
 ## Como executar
 
@@ -70,7 +74,7 @@ Os parâmetros de balanceamento e apresentação estão em `Assets/MiniMyHeroes/
 
 ## Validação e próximas etapas
 
-O protótipo foi testado localmente pelo desenvolvedor. Ainda é necessário concluir a validação de colisões, mira, transições, desempenho, efeitos elementais e condições de vitória/derrota antes da entrega final. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
+As versões anteriores foram testadas localmente pelo desenvolvedor; a integração da v0.5 aguarda validação local. Ainda é necessário concluir a validação de colisões, mira, transições, desempenho, efeitos elementais e condições de vitória/derrota antes da entrega final. A iluminação utiliza brilhos estilizados, não sombras físicas em tempo real.
 
 ## Referências
 
@@ -80,3 +84,13 @@ O protótipo foi testado localmente pelo desenvolvedor. Ainda é necessário con
 - Hades: referência de ambientação e perspectiva.
 
 Projeto em desenvolvimento para fins acadêmicos.
+
+## Checklist v0.5
+
+- [ ] Os três FBX aparecem na seleção, sem mensagens de fallback.
+- [ ] Cada cristal segue e orbita o jogador, gira e flutua entre salas.
+- [ ] Auras distintas, cortes, estocada, combo, lâminas de energia e impactos de fogo/gelo/raio.
+- [ ] Raio em cadeia possui descarga ramificada; fogo/gelo possuem efeitos de status visíveis.
+- [ ] Reinício remove os cristais, auras e efeitos; vitória/derrota continuam funcionando.
+- [ ] Builds de Windows carregam os modelos via Resources sem depender do Editor.
+- [ ] Validar desempenho e gravar apresentação final.

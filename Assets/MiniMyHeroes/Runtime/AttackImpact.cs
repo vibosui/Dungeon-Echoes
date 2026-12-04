@@ -5,6 +5,7 @@ namespace MiniMyHeroes {
         Vector2[] directions;
         float elapsed;
         public static void Play(Transform parent,Vector2 p,Color tint,bool special=false,Element element=Element.None) {
+            if(element!=Element.None) { ElementalVfx.Impact(parent,p,element,special); return; }
             var root=new GameObject("Hit sparks"); root.transform.SetParent(parent,false); root.transform.position=p;
             var fx=root.AddComponent<AttackImpact>(); int count=special?9:6; fx.sparks=new SpriteRenderer[count]; fx.directions=new Vector2[count];
             DungeonVisuals.Burst(parent,p,tint,special?1.15f:.75f,special?.25f:.17f,element!=Element.None);

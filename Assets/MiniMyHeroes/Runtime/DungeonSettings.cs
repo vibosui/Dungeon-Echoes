@@ -33,6 +33,11 @@ namespace MiniMyHeroes {
         [Range(0,1)] public float comboMaxHealthFraction = .03f;
         [Min(.1f)] public float comboRange = 2.6f, comboCooldown = 12, comboInterval = .22f;
         [Range(1,360)] public float comboAngle = 140;
+        [Header("Elemental companion (visual only)")]
+        [Range(.65f,2f)] public float crystalOrbitRadius=1.25f;
+        [Range(.35f,1.2f)] public float crystalSize=.78f;
+        [Range(20,180)] public float crystalOrbitSpeed=95f;
+        public bool elementalAura=true;
         [Header("Artifacts")]
         [Min(0)] public float fireDps = 8;
         [Min(.1f)] public float fireDuration = 3, iceDuration = 2, lightningRadius = 3;
