@@ -6,7 +6,7 @@ namespace MiniMyHeroes {
             yield return null;
             // All main-thread texture generation runs behind the menu/loading gate, never during combat.
             int warmed=0;
-            const int total=16*4+16+14*2;
+            const int total=16*4+16+14*2+13;
             for(int i=0;i<4;i++){
                 EnemyArt.Hero(false,i);artWarmProgress=++warmed/(float)total;yield return null;
             }
@@ -29,7 +29,7 @@ namespace MiniMyHeroes {
                 var job=EnemyArt.PrewarmGuardian(e);
                 while(job.MoveNext()){artWarmProgress=++warmed/(float)total;yield return null;}
             }
-            var spells=BossSpellArt.Prewarm();while(spells.MoveNext())yield return null;
+            var spells=BossSpellArt.Prewarm();while(spells.MoveNext()){artWarmProgress=++warmed/(float)total;yield return null;}
             artWarmProgress=1;elementalArtReady=true;
         }
         void BeginCrystalPreparation() {
