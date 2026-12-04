@@ -1,6 +1,6 @@
 # Dungeon Echoes
 
-**Versão 0.6.1 — Guardian's Fury (polimento)**
+**Versão 0.7 — Echoes of the Abyss (em validação)**
 
 Projeto acadêmico da disciplina de Desenvolvimento de Jogos e Modelagem 3D (Opção 1 — jogo no Unity). Dungeon Echoes é um RPG de ação para computador, inspirado em My Heroes, com elementos de dungeon crawler, bullet hell e roguelite. O cenário adota uma perspectiva 2.5D inspirada em Hades.
 
@@ -126,3 +126,22 @@ Menu inicial com Normal (multiplicadores originais), Difícil (HP 1,38; dano 1,2
 Arqueiros substituem conjuradores, com flechas e preparação visível. Sentinelas sinalizam o golpe antes de atacar em vez de causar dano por contato imediato. Malak tem preparação de ataque, além do salto anterior. Arte procedural com armadura facetada, sombreamento e novos quadros de ataque para herói, inimigos e chefe (56/88 px). Estátua alada no centro da antecâmara, pedestal volumétrico e figura esculpida representada por sprite. Efeitos básicos de fogo e gelo reforçados; aura elétrica gera arcos ramificados efêmeros em vez de quatro barras fixas. Sem alteração das fórmulas de dano elemental e fúria.
 
 O FBX de raio corrigido localmente precisa ser commitado pelo desenvolvedor. A atualização não modifica arquivos FBX nem cena/Balance.asset. Próximas etapas: v0.7 áudio licenciado, fala do chefe e créditos; v0.8 seleção de classes. Testar menu, dificuldades, esquiva, flechas, animações, estátua central, partículas, reinício, build. Revisão estática; sem execução Unity.
+
+## v0.7 — Echoes of the Abyss
+
+- Guerreiro com Ímpeto (100 máximo, 65 inicial, 8/s, ganho por dano efetivo e dano recebido). Q custa 35, E custa 45; recargas mínimas 2 e 1,5 s. Q não acumula; fúria mantém 6 s e 25% lifesteal. Santuário enche o recurso. Orbes de recarga não são mais gerados.
+- Malak: seis padrões (três bullet hell, salto, dash telegrafado e slam circular com projéteis). Aos 50% de HP, o dano é limitado para iniciar a transformação, o cristal é roubado, a aparência e ataques do chefe mudam. Aos 25%, uma segunda transição devolve o cristal. Fogo causa queimadura; gelo lentidão; raio deixa uma descarga telegrafada. Cinemáticas pausam gameplay e limpam ataques pendentes. Fala inicial, transformação e recuperação com texto progressivo e síntese de voz. Arte procedural facetada 128 px para Malak, 112 px para guerreiro, 256 px para estátua; movimentos suavizados, mais quadros de caminhada/ataque.
+- HUD com ícones e barra de Ímpeto, menu simplificado, orbes redesenhados, hit effects, painel de vitória/derrota com estatísticas e créditos. Sons originais sintetizados em C# para gameplay e gritos estilizados; não são gravações humanas. Músicas externas devem ser importadas com os nomes abaixo.
+
+### Música CC0 (importação necessária)
+
+Baixar os originais nas páginas (não usar o remix GPL de Determined Pursuit):
+- [Dark Cavern Ambient](https://opengameart.org/content/dark-cavern-ambient), Paul Wortmann, arquivo 002 (loop), salvar como `DarkCavern.ogg`.
+- [Col Legno](https://opengameart.org/content/col-legno), Vehicle, salvar como `ColLegno.wav`.
+- [Determined Pursuit](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop), Emma_MA, salvar como `DeterminedPursuit` mantendo a extensão de áudio original compatível com Unity.
+
+Colocar em `Assets/MiniMyHeroes/Art/Resources/Music/`. Os nomes sem extensão são usados pelo Resources.Load. O diretor de áudio faz crossfade; ambiente com volume nominal 0,60 e trilha 0,30 antes do multiplicador global. A ausência dos arquivos gera aviso e não impede jogar. Os SFX são sintetizados no próprio projeto.
+
+### Validação
+
+Testar compilação, os três elementos no chefe, transições de 50/25% inclusive por dano periódico, dash/área, recurso e recargas, UI, diálogos, sons, músicas, vitória/derrota, restart, build. Refatoração total e novas classes ficam para v0.8. O runtime Unity e a qualidade audiovisual não foram verificados remotamente.

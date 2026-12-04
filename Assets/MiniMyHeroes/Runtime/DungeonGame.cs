@@ -470,7 +470,7 @@ namespace MiniMyHeroes {
                 if(delta.magnitude<=hit.range+e.Radius && (delta.sqrMagnitude<.02f || Vector2.Angle(hit.dir,delta)<=hit.angle*.5f))hits.Add(e);
             }
             foreach(var e in hits) {
-                if(!e.Alive)continue;
+                if(!e.Alive||phase.Pending)continue;
                 float dmg=(hit.combo?settings.comboFlatDamage+settings.comboMaxHealthFraction*e.MaxHealth:settings.basicDamage)*hit.multiplier;
                 ApplyDirectHit(e,origin,dmg,hit.combo,hits,hit.element);
             }
@@ -496,7 +496,7 @@ namespace MiniMyHeroes {
                 if(Vector2.Distance(from+seg*t,target)<=width*.5f+e.Radius)hits.Add(e);
             }
             foreach(var e in hits)already.Add(e);
-            foreach(var e in hits)if(e.Alive) {
+            foreach(var e in hits)if(e.Alive&&!phase.Pending) {
                 float dmg=(combo?settings.comboFlatDamage+settings.comboMaxHealthFraction*e.MaxHealth:settings.basicDamage)*settings.energyDamageMultiplier*settings.energyBalanceFactor*multiplier;
                 ApplyDirectHit(e,from,dmg,combo,hits,element);
             }

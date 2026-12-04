@@ -137,7 +137,10 @@ namespace MiniMyHeroes {
         public static void Impact(Transform parent,Vector2 p,Element e,bool special) {
             float size=special?1.4f:1f;
             Color c=Tint(e);
-            DungeonVisuals.Burst(parent,p,c,size,.20f,true);
+            if(e==Element.Ice){
+                Particle(parent,(Vector3)p+Vector3.back*.22f,Frost,Vector2.one*size*1.8f,Vector3.zero,new Color(.75f,.95f,1,.9f),.32f,0,65,.3f,129);
+                Particle(parent,p,DungeonVisuals.Soft,Vector2.one*size*1.7f,Vector3.zero,new Color(.36f,.78f,1,.55f),.23f,0,0,.35f,126);
+            }else DungeonVisuals.Burst(parent,p,c,size,.20f,true);
             if(e==Element.Lightning) {
                 for(int i=0;i<(special?5:3);i++) {
                     float a=i*2.39996f;

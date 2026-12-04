@@ -236,6 +236,7 @@ namespace MiniMyHeroes {
                 shrineAngel.transform.position=(Vector3)shrine+Vector3.back*.52f;
                 shrineGlow=DungeonVisuals.Glow(group,shrine,new Color(.32f,1,.70f,.48f),2.75f,-10);
                 shrineSigil=Flat(group,"Healing seal",shrine,Vector2.one*2.25f,DungeonVisuals.Ring,new Color(.50f,1,.80f,.90f),-7);
+                Seal(group,shrine,1.48f,new Color(.52f,.90f,.73f),28);
                 var cross=Flat(group,"Healing cross",shrine,Vector2.one*.58f,EnemyArt.HealingCross,new Color(.65f,1,.82f),143);
                 cross.transform.position=(Vector3)shrine+Vector3.back*1.65f;
             }

@@ -65,11 +65,12 @@ namespace MiniMyHeroes {
         public void Tick(float dt) {
             if(!Alive)return;
             DungeonVisuals.Pose(visual,game.ActorRotation,Kind==EnemyKind.Boss?.95f:.41f);
+            if(Kind==EnemyKind.Boss)visual.transform.localScale=Vector3.one*2.2f;
             if(burnTime>0) {
                 float applied=Mathf.Min(dt,burnTime);
                 burnTime-=applied;
                 Hurt(burnDps*applied,false);
-                if(!Alive)return;
+                if(!Alive||game.PhasePending)return;
             }
             if(pendingBurn>0 && (burnTime<=0 || Time.time>=burnTextAt))FlushBurn();
             slowTime=Mathf.Max(0,slowTime-dt);
